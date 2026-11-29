@@ -754,6 +754,29 @@ body.calm .flowerbtn:not(.pop)::before{animation:none;transform:scale(.9);opacit
 .todolist .grow .duein{margin-top:6px}
 .todolist small.late{color:#FFB8A1}
 .habcard{margin-top:12px}
+
+/* Accueil simplifié */
+.focuscard{margin-bottom:12px}
+.fc-p{margin:0 0 14px}
+.fc-row{display:flex;gap:12px;align-items:center}
+.fc-row b{display:block;font-weight:300;font-size:18px;line-height:1.35}
+.fc-row small{display:block;margin-top:3px;color:var(--muted);font-size:13px}
+.fc-row small.late{color:#FF8C9E}
+.fc-next{margin:12px 0 0;font-size:13px}
+.fc-foot{display:flex;justify-content:space-between;align-items:center;margin-top:14px;color:var(--muted)}
+.dots7{display:flex;gap:7px}
+.dots7 i{width:9px;height:9px;border-radius:50%;background:rgba(255,255,255,.2)}
+.dots7 i.on{background:#FFB070;box-shadow:0 0 8px rgba(255,176,112,.8)}
+.infopills{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:4px 0 18px}
+.infopill{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.1);color:#fff;font:inherit;font-size:13px;-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur)}
+.infopill i{width:8px;height:8px;border-radius:50%}
+.ciq{display:flex;flex-direction:column;gap:7px}
+.ciq>span{font-size:14px;color:var(--muted)}
+.cimoods{display:flex;flex-wrap:wrap;gap:6px}
+.cimoods .chip{display:inline-flex;align-items:center;gap:7px;font:inherit;font-size:13px}
+.cimoods .chip i{width:8px;height:8px;border-radius:50%;background:var(--c)}
+.cimoods .chip[aria-pressed="true"]{background:#fff;color:#1B1B1D;border-color:#fff}
+@media (min-width:761px){.hgrid .infopills{margin-top:0}.hgrid .hleft{display:flex!important;flex-direction:column;grid-column:1;grid-row:1/3;align-self:start;min-width:0}.hgrid .hright{grid-column:2;grid-row:1/3;align-self:center}.hgrid .hleft>.focuscard{margin:0 0 14px}}
 </style>
 </head>
 <body>
@@ -976,6 +999,10 @@ const FLOWER="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAKgAAACoCAYAAAB0S6W0
 const LAUNCH_URL="/";
 const flowerBtn=(on)=>`<button class="flowerbtn${S.pop?" pop":""}" data-view="gestion" aria-pressed="${!!on}" aria-label="Réglages" title="Réglages"><img src="${FLOWER}" alt=""></button>`;
 const VIEWS=[["home","Accueil","home"],["health","Health","heart"],["habits","Habits","checkc"],["finance","Finance","wallet"],["career","Career","brief"],["goals","Goals","target"],["journal","Journal","book"]];
+/* Barre de navigation : 3 pages au quotidien, le reste rangé dans « Plus » (rien n'est supprimé) */
+const NAV=[["home","Accueil","home"],["goals","Goals","target"],["journal","Journal","book"]];
+const MORE=[["health","Health","heart"],["habits","Habits","checkc"],["finance","Finance","wallet"],["career","Career","brief"]];
+function navHTML(cur){return NAV.map(([id,l,i])=>`<button data-view="${id}" aria-pressed="${cur===id}" aria-label="${l}" title="${l}">${ICO[i]}<span>${l}</span></button>`).join("")+`<button data-act="panel" data-v="more" aria-pressed="${MORE.some(m=>m[0]===cur)}" aria-label="Plus" title="Plus">${ICO.grid}<span>Plus</span></button>`}
 
 /* ============ Cache, enregistrement, chargement ============ */
 const CACHE="vie2-cache";
@@ -1108,7 +1135,7 @@ function careerRecos(){
 /* ============ Rendu général ============ */
 function render(soft){
   if(soft){const a=document.activeElement;if(a&&["TEXTAREA","INPUT"].includes(a.tagName)&&a.closest("#main"))return}
-  $("#dock").innerHTML=VIEWS.map(([id,l,i])=>`<button data-view="${id}" aria-pressed="${S.view===id}" aria-label="${l}">${ICO[i]}<span>${l}</span></button>`).join("");
+  $("#dock").innerHTML=navHTML(S.view);
   if(S.dict&&(S.view!=="journal"||S.day!==S.dict.day))dictStop();
   const v=S.view,am=moodOf(D(v==="health"?S.day:today()).mood),rs=document.documentElement.style;
   applyTheme();
@@ -1118,7 +1145,7 @@ function render(soft){
   S.pop=false;
   if(S.panel&&$("#sheet").open&&S.panel!=="ask")$("#sheet").innerHTML=panelHTML();
 }
-function topHTML(){const p=P();return `<div class="top"><span class="tleft">${flowerBtn(S.view==="gestion")}<span class="datepill">${cap(fmtLong(today()))}</span></span><nav class="tnav" aria-label="Pages">${VIEWS.map(([id,l,i])=>`<button data-view="${id}" aria-pressed="${S.view===id}" aria-label="${l}" title="${l}">${ICO[i]}<span>${l}</span></button>`).join("")}</nav><span class="row tright" style="gap:10px;justify-content:flex-end"><span class="status" id="status">${esc(S.status||"")}</span><button class="ib" data-act="settings" aria-label="Préférences">${esc((p.name||"M")[0].toUpperCase())}</button></span></div>`}
+function topHTML(){const p=P();return `<div class="top"><span class="tleft">${flowerBtn(S.view==="gestion")}<span class="datepill">${cap(fmtLong(today()))}</span></span><nav class="tnav" aria-label="Pages">${navHTML(S.view)}</nav><span class="row tright" style="gap:10px;justify-content:flex-end"><span class="status" id="status">${esc(S.status||"")}</span><button class="ib" data-act="settings" aria-label="Préférences">${esc((p.name||"M")[0].toUpperCase())}</button></span></div>`}
 function spark(vals,color,h=28,w=74){const v=vals.map(x=>x||0),mx=Math.max(...v,1);const pts=v.map((x,i)=>`${(i/(v.length-1||1))*(w-4)+2},${h-3-(x/mx)*(h-6)}`).join(" ");
   return `<svg class="spark" viewBox="0 0 ${w} ${h}" aria-hidden="true" style="filter:drop-shadow(0 0 4px ${color})"><polyline points="${pts}" fill="none" stroke="${color}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>${v.map((x,i)=>i===v.length-1?`<circle cx="${(i/(v.length-1||1))*(w-4)+2}" cy="${h-3-(x/mx)*(h-6)}" r="2.6" fill="${color}"/>`:"").join("")}</svg>`}
 function dotbars(vals,color){const mx=Math.max(...vals.map(v=>v||0),1);return `<svg class="spark" viewBox="0 0 74 28" aria-hidden="true" style="filter:drop-shadow(0 0 4px ${color})">${vals.map((v,i)=>{const h=Math.max(2,(v||0)/mx*24);return `<rect x="${i*(74/vals.length)+2}" y="${26-h}" width="3" height="${h}" rx="1.5" fill="${v?color:"rgba(255,255,255,.25)"}"/>`}).join("")}</svg>`}
@@ -1176,8 +1203,8 @@ function todoCard(){
 function homePage(){
   const t=today(),x=D(t),p=P(),m=moodObjs(t)[0],hr=new Date().getHours();
   const hello=(hr<5||hr>=18?"Bonsoir":"Bonjour")+(p.name?", "+esc(p.name):"")+" !";
-  const tabs=`<div class="htop">${flowerBtn(false)}<nav class="tnav" aria-label="Pages">${VIEWS.map(([id,l,i])=>`<button data-view="${id}" aria-pressed="${id==="home"}" aria-label="${l}" title="${l}">${ICO[i]}<span>${l}</span></button>`).join("")}</nav></div>
-  <div class="htop-d"><span class="tleft">${flowerBtn(false)}</span><nav class="tnav" aria-label="Pages">${VIEWS.map(([id,l,i])=>`<button data-view="${id}" aria-pressed="${id==="home"}" aria-label="${l}" title="${l}">${ICO[i]}<span>${l}</span></button>`).join("")}</nav><div class="row" style="gap:14px;justify-content:flex-end">${S.htab==="hist"?`<button class="tabbtn" data-act="htab" data-v="today">Aujourd'hui</button>`:""}<button class="sq" data-act="settings" aria-label="Préférences">${esc((p.name||"M")[0].toUpperCase())}</button></div></div>
+  const tabs=`<div class="htop">${flowerBtn(false)}<nav class="tnav" aria-label="Pages">${navHTML("home")}</nav></div>
+  <div class="htop-d"><span class="tleft">${flowerBtn(false)}</span><nav class="tnav" aria-label="Pages">${navHTML("home")}</nav><div class="row" style="gap:14px;justify-content:flex-end">${S.htab==="hist"?`<button class="tabbtn" data-act="htab" data-v="today">Aujourd'hui</button>`:""}<button class="sq" data-act="settings" aria-label="Préférences">${esc((p.name||"M")[0].toUpperCase())}</button></div></div>
   <div class="pagehead homehead"><div class="row" style="gap:18px;align-items:center"><h1>${cap(fmtLong(t))}</h1><button class="recobtn" data-act="panel" data-v="recos" aria-label="Pour toi : les recos de Claude" title="Pour toi">${ICO.spark}<span>Pour toi</span><em>${homeRecos().length}</em></button></div></div>`;
   if(S.htab==="hist")return tabs+historyHTML();
   const recs=homeRecos(),tasks=todayTasks(),done=tasks.filter(k=>k.done).length;
@@ -1193,7 +1220,61 @@ function homePage(){
     <div class="mixbar" aria-hidden="true">${mix.share.filter(x=>x.p>0).sort((a,b)=>b.m.v-a.m.v).map(x=>`<i style="background:${x.m.c};flex:${x.p}"></i>`).join("")}</div>
     <p class="mixtxt">${mix.tot?`${MIX_DAYS} derniers jours : ${Math.round(mix.warm*100)} % de couleurs chaudes. `:""}${esc(mix.verdict)}</p>`;
   return tabs+`<div class="hgrid"><div class="hright"><div class="blobwrap"><button class="blob" data-act="moodsheet" aria-label="Choisir mon humeur du jour" style="--m2:${b2}"><i style="background:${auraBg(mix)}"></i><i></i></button></div>
-    <h1 class="greet">${hello}</h1><p class="gsub">${esc(sub)}</p><button class="recobtn mobreco" data-act="panel" data-v="recos" aria-label="Pour toi : les recos de Claude">${ICO.spark}<span>Pour toi</span><em>${recs.length}</em></button></div><div class="hleft">${todoCard()}${habitHomeCard()}</div></div>${weekCard()}`;
+    <h1 class="greet">${hello}</h1><p class="gsub">${esc(sub)}</p>${lifeInfos()}</div><div class="hleft">${nextStepCard()}${focusHabitCard()}${eveningCard()}</div></div>`;
+}
+/* ============ Accueil simplifié : rien à remplir, tout vient à toi ============ */
+/* Prochaine étape, tous objectifs confondus : la seule chose à faire avancer */
+function nextSteps(){const out=[];for(const g of items("goal"))for(const s of (g.steps||[]))if(!s.done)out.push({g,s});return out.sort((a,b)=>(a.s.date||"9999").localeCompare(b.s.date||"9999"))}
+function whenLabel(dt){if(!dt)return "sans date";const n=diff(today(),dt);return n===0?"aujourd'hui":n===1?"demain":n>1?`dans ${n} jours`:`en retard de ${-n} jour${n<-1?"s":""}`}
+function nextStepCard(){
+  const gs=items("goal").sort((a,b)=>(a.deadline||"9999").localeCompare(b.deadline||"9999")),ns=nextSteps();
+  if(!gs.length)return `<section class="card focuscard"><h2><span>Ton fil conducteur</span></h2><p class="hint fc-p">Choisis un objectif qui compte vraiment. Claude le découpe en étapes datées, et ici tu ne verras que la prochaine.</p><button class="btn dark" data-act="new" data-kind="goal">${ICO.plus}Ajouter un objectif</button></section>`;
+  if(!ns.length)return `<section class="card focuscard"><h2><span>Ton fil conducteur</span></h2><p class="hint fc-p">« ${esc(gs[0].title)} » n'a pas encore d'étapes à faire. Laisse Claude préparer le rétroplanning.</p><button class="btn dark" data-act="opengoal" data-id="${gs[0].id}">${ICO.spark}Préparer les étapes</button></section>`;
+  const {g,s}=ns[0],late=s.date&&s.date<today(),after=ns[1];
+  return `<section class="card focuscard"><h2><span>Ta prochaine étape</span><button class="ib sm bare" data-act="opengoal" data-id="${g.id}" aria-label="Voir l'objectif">${ICO.right}</button></h2>
+    <div class="fc-row"><button class="check" data-act="step" data-id="${g.id}" data-sid="${s.id}" aria-pressed="false" aria-label="Étape faite">${ICO.check}</button><span class="grow"><b>${esc(s.text)}</b><small${late?' class="late"':""}>${whenLabel(s.date)}, pour « ${esc(g.title)} »</small></span></div>
+    ${after?`<p class="hint fc-next">Ensuite : ${esc(after.s.text)}</p>`:""}</section>`;
+}
+/* Une seule habitude à la fois (prefs.focusHabit) */
+function focusHabit(){const f=P().focusHabit;return f&&S.items[f]&&S.items[f].kind==="habit"?{id:f,...S.items[f]}:null}
+function focusHabitCard(){
+  const h=focusHabit(),t=today();
+  if(!h)return `<section class="card focuscard"><h2><span>Ton habitude du moment</span></h2><p class="hint fc-p">Une seule habitude à la fois, celle qui compte ce mois-ci. Le reste peut attendre.</p><button class="btn dark" data-act="panel" data-v="focus">${ICO.plus}Choisir mon habitude</button></section>`;
+  const st=habitState(h,t),dots=Array.from({length:7},(_,i)=>addDays(t,i-6)).map(d=>`<i class="${(h.from||"")<=d&&habitState(h,d).done?"on":""}" title="${fmtLong(d)}"></i>`).join("");
+  let streak=0;for(let i=st.done?0:1;i<366;i++){const d=addDays(t,-i);if((h.from||"")<=d&&habitState(h,d).done)streak++;else break}
+  const box=st.auto?`<span class="check" role="img" aria-pressed="${!!st.done}" aria-label="${st.done?"Fait":"Pas encore fait"}">${ICO.check}</span>`:`<button class="check" data-act="hbcheck" data-id="${h.id}" aria-pressed="${!!st.done}" aria-label="Cocher ${esc(h.name)}">${ICO.check}</button>`;
+  return `<section class="card focuscard"><h2><span>Ton habitude du moment</span><button class="ib sm bare" data-act="panel" data-v="focus" aria-label="Changer d'habitude">${ICO.edit}</button></h2>
+    <div class="fc-row">${box}<span class="grow"><b>${esc(h.name)}</b><small>${st.info||(st.done?"faite aujourd'hui":"pas encore aujourd'hui")}${st.auto?", se coche toute seule":""}</small></span></div>
+    <div class="fc-foot"><span class="dots7" aria-label="7 derniers jours">${dots}</span><small>${streak?`${streak} jour${streak>1?"s":""} d'affilée`:"on commence aujourd'hui"}</small></div></section>`;
+}
+/* Le rendez-vous du soir : 3 questions dans le Journal */
+function eveningCard(){
+  const x=D(today()),hr=new Date().getHours(),done=!!(x.journal||"").trim(),eve=hr>=17;
+  if(done)return `<section class="card focuscard"><h2><span>Ta page du jour</span></h2><p class="hint fc-p">Écrite${x.journalAt?" à "+fmtTime(x.journalAt):""}. Journée bouclée.</p><button class="btn" data-act="checkin">${ICO.book}Relire</button></section>`;
+  return `<section class="card focuscard"><h2><span>${eve?"Ta page du soir":"Ce soir"}</span></h2><p class="hint fc-p">${eve?"Trois questions, trente secondes. C'est tout.":"Trois petites questions t'attendront ce soir, trente secondes à peine."}</p><button class="btn${eve?" dark":""}" data-act="checkin">${ICO.book}${eve?"Commencer":"Ouvrir le journal"}</button></section>`;
+}
+/* Infos qui viennent toutes seules : phase du cycle et reste à vivre par jour */
+function lifeInfos(){
+  const t=today(),ci=cycleAt(t),mm=money(monthOf(t)),out=[];
+  const PH={regles:["règles","#FF6F8A"],folli:["phase folliculaire","#8CCBE3"],ovu:["ovulation","#FFB070"],lut:["phase lutéale","#B49CFA"]};
+  if(ci.known&&ci.phase&&PH[ci.phase]){const n=ci.next?diff(t,ci.next):null;out.push(`<button class="infopill" data-view="health"><i style="background:${PH[ci.phase][1]}"></i>Jour ${ci.day}, ${PH[ci.phase][0]}${ci.phase==="lut"&&n!=null&&n>=0&&n<=10?`, règles dans ${n} j`:""}</button>`)}
+  if(mm.I||mm.override!=null){const [y,m]=t.split("-").map(Number),dim=new Date(y,m,0).getDate(),rest=dim-(+t.slice(8))+1,pd=Math.max(0,mm.left)/rest;out.push(`<button class="infopill" data-view="finance"><i style="background:#FFD98A"></i>${eur(pd)} par jour jusqu'à la fin du mois</button>`)}
+  return out.length?`<div class="infopills">${out.join("")}</div>`:"";
+}
+/* Les 3 questions du soir : les réponses deviennent la page du Journal */
+const CHECKIN=[["Qu'est-ce qui s'est bien passé aujourd'hui ?","Ce qui s'est bien passé","un moment, une réussite, même petite"],["Qu'est-ce qui t'a pesé ?","Ce qui m'a pesé","fatigue, stress, rien du tout…"],["Une chose pour demain ?","Pour demain","une seule"]];
+function checkinCard(){
+  const t=today(),h=focusHabit(),st=h?habitState(h,t):null,c=S.ci||{};
+  return `<section class="card" style="margin-bottom:14px"><h2><span>Ta page du soir</span><small>30 secondes</small></h2>
+    <div class="stack" style="gap:14px">${CHECKIN.map(([q,,ph],i)=>`<label class="ciq"><span>${q}</span><input type="text" id="ci${i}" value="${esc(c[i]||"")}" placeholder="${ph}" autocomplete="off"></label>`).join("")}
+    <div class="ciq"><span>Ton humeur</span><div class="cimoods">${MOODS.slice().reverse().map(o=>`<button class="chip" data-act="pickmood" data-v="${o.v}" aria-pressed="${moodsOf(t).includes(o.v)}" style="--c:${o.c}"><i></i>${o.label}</button>`).join("")}</div></div>
+    ${h&&!st.auto?`<div class="fc-row"><button class="check" data-act="hbcheck" data-id="${h.id}" aria-pressed="${!!st.done}" aria-label="Fait">${ICO.check}</button><span class="grow"><b>${esc(h.name)}</b><small>faite aujourd'hui ?</small></span></div>`:""}</div>
+    <div class="row" style="justify-content:flex-end;margin-top:16px"><button class="btn dark" data-act="cisave">${ICO.check}Écrire ma page</button></div></section>`;
+}
+function saveCheckin(){
+  const c=S.ci||{},lines=CHECKIN.map(([,l],i)=>(c[i]||"").trim()?`${l} : ${(c[i]||"").trim()}`:"").filter(Boolean);
+  if(!lines.length){toast("Réponds au moins à une question.");return}
+  patch(today(),{journal:lines.join("\n"),journalAt:new Date().toISOString()});S.ci={};toast("Ta page est écrite. Bonne soirée !");render();
 }
 function gestionPage(){
   const p=P();
@@ -1222,6 +1303,8 @@ function panelHTML(){
   if(k==="recos"){const r=homeRecos(),dr=P().dayRecos&&P().dayRecos.date===today();return `<h2>Pour toi aujourd'hui</h2>${r.length?r.map(x=>`<div class="reco" style="--c:${x.c}"><i></i><p>${esc(x.t)}</p></div>`).join(""):`<p class="empty">Tout roule d'après tes données d'hier.</p>`}<p class="hint">${dr?"Conseils de Claude à partir de ta semaine.":"Calculées à partir d'hier et des jours précédents."}</p>
     <div class="sheetfoot"><button class="btn" data-act="dayreco"${S.busy.day?" disabled":""}>${ICO.spark}${S.busy.day?"Claude réfléchit…":"Recos de Claude"}</button><button class="btn" data-sheet="cancel">Fermer</button></div>`}
   if(k==="add")return `<h2>Ajouter</h2><div class="stack" style="gap:6px"><button class="moodopt" data-act="newfrom" data-kind="exp">${ICO.cart}<span style="flex:1">Dépense variable<small style="display:block;font-size:13px;color:var(--muted);font-family:Sora,sans-serif">courses, sorties, shopping…</small></span></button><button class="moodopt" data-act="newfrom" data-kind="fix">${ICO.lock}<span style="flex:1">Dépense fixe<small style="display:block;font-size:13px;color:var(--muted);font-family:Sora,sans-serif">loyer, abonnements, transport…</small></span></button><button class="moodopt" data-act="newfrom" data-kind="inc">${ICO.in}<span style="flex:1">Revenu<small style="display:block;font-size:13px;color:var(--muted);font-family:Sora,sans-serif">salaire, aides, ventes…</small></span></button></div><div class="sheetfoot"><span></span><button class="btn" data-sheet="cancel">Annuler</button></div>`;
+  if(k==="more")return `<h2>Plus</h2><p class="hint" style="margin:-8px 0 14px">Les pages que tu ouvres de temps en temps. Tout y est gardé.</p><div class="stack" style="gap:6px">${MORE.map(([id,l,i])=>`<button class="moodopt" data-view="${id}">${ICO[i]}${l}</button>`).join("")}<button class="moodopt" data-act="panel" data-v="tasks">${ICO.list}À faire</button><button class="moodopt" data-act="settings">${ICO.gear||""}Préférences</button></div><div class="sheetfoot"><span></span><button class="btn" data-sheet="cancel">Fermer</button></div>`;
+  if(k==="focus"){const hs=habits(),f=P().focusHabit;return `<h2>Ton habitude du moment</h2><p class="hint" style="margin:-8px 0 14px">Une seule à la fois : celle qui compte le plus ce mois-ci.</p><div class="stack" style="gap:6px">${hs.map(h=>`<button class="moodopt" data-act="focushabit" data-id="${h.id}" aria-pressed="${f===h.id}">${ICO.checkc}<span style="flex:1">${esc(h.name)}</span></button>`).join("")}<button class="moodopt" data-act="focusnew">${ICO.plus}Nouvelle habitude</button></div><div class="sheetfoot"><span></span><button class="btn" data-sheet="cancel">Fermer</button></div>`}
   if(k==="menu")return `<h2>Aller à</h2><div class="stack" style="gap:6px">${VIEWS.map(([id,l,i])=>`<button class="moodopt" data-view="${id}">${ICO[i]}${l}</button>`).join("")}<button class="moodopt" data-act="settings">${ICO.gear||""}Préférences</button></div><div class="sheetfoot"><span></span><button class="btn" data-sheet="cancel">Fermer</button></div>`;
   if(k==="ask")return `<h2>${esc(S.ask.q)}</h2>${S.ask.a?`<p class="ai">${esc(S.ask.a)}</p>`:`<p class="hint">Claude réfléchit…</p>`}<div class="sheetfoot"><span></span><button class="btn" data-sheet="cancel">Fermer</button></div>`;
   return "";
@@ -1534,7 +1617,8 @@ function journalPage(){
   const past=Object.keys(S.days).filter(k=>k!==d&&(S.days[k].journal||"").trim()).sort().reverse();
   const rows=past.map(k=>`<button class="hrow" data-act="jday" data-d="${k}"><span class="sw" style="background:${moodPaint(k,"180deg")||"rgba(255,255,255,.12)"}"></span><span class="grow"><b>${cap(fmtLong(k))}${k.slice(0,4)!==t.slice(0,4)?" "+k.slice(0,4):""}${S.days[k].journalAt?`<small class="jtime">écrit à ${fmtTime(S.days[k].journalAt)}</small>`:""}</b><em>${esc(S.days[k].journal.trim())}</em></span>${ICO.right}</button>`).join("");
   return `<div class="pagehead"><div><h1>Journal</h1><p>Tes pensées, jour après jour</p></div>${nav}</div>
-  <section class="card" style="margin-bottom:14px"><h2><span>${cap(fmtLong(d))}</span><button class="btn${S.dict?" dark":""}" id="dictBtn" data-act="dictate" aria-pressed="${!!S.dict}">${ICO.mic}<span>${S.dict?"Arrêter":"Dicter"}</span></button></h2>
+  ${d===t&&!(x.journal||"").trim()?checkinCard():""}
+  <section class="card" style="margin-bottom:14px"><h2><span>${d===t&&!(x.journal||"").trim()?"Ou écris librement":cap(fmtLong(d))}</span><button class="btn${S.dict?" dark":""}" id="dictBtn" data-act="dictate" aria-pressed="${!!S.dict}">${ICO.mic}<span>${S.dict?"Arrêter":"Dicter"}</span></button></h2>
     <p class="hint" id="dictHint" aria-live="polite" style="margin:-6px 0 10px"${S.dict?"":" hidden"}>Je t'écoute…</p>
     <textarea id="journal" data-day="${d}" style="min-height:260px" placeholder="Écris ce que tu as en tête…" aria-label="Journal du ${fmtLong(d)}">${esc(x.journal||"")}</textarea>
     <p class="hint" id="journalStamp" style="margin:8px 0 0">${journalStamp(x)}</p>
@@ -1672,7 +1756,8 @@ async function saveSheet(){
   for(const [k,,type] of F.f)if((type==="money"||type==="number")&&v[k]!==""&&v[k]!=null)v[k]=+String(v[k]).replace(",",".");
   const main=F.f[0][0];if(v[main]===""||v[main]==null||(F.f[0][2]==="money"&&!(v[main]>0))){toast("Remplis d'abord « "+F.f[0][1]+" ».");return}
   if(kind==="cert")v.progress=Math.max(0,Math.min(100,+v.progress||0));
-  $("#sheet").close();await saveItem(id||uid(),{...v,kind});render();
+  const nid=id||uid();$("#sheet").close();await saveItem(nid,{...v,kind});
+  if(kind==="habit"&&S.focusNext&&!id)savePrefs({focusHabit:nid});S.focusNext=false;render();
 }
 
 /* ============ Préférences ============ */
@@ -1768,6 +1853,11 @@ document.addEventListener("click",e=>{
   else if(a==="fprev"){S.month=shiftMonth(S.month,-1);render()}
   else if(a==="fnext"){S.month=shiftMonth(S.month,1);render()}
   else if(a==="new")openSheet(b.dataset.kind);
+  else if(a==="opengoal"){S.goal=id;S.view="goals";render();window.scrollTo({top:0})}
+  else if(a==="focushabit"){savePrefs({focusHabit:id});S.panel=null;$("#sheet").close();render()}
+  else if(a==="focusnew"){S.panel=null;S.focusNext=true;openSheet("habit")}
+  else if(a==="checkin"){S.view="journal";S.day=today();render();window.scrollTo({top:0})}
+  else if(a==="cisave")saveCheckin();
   else if(a==="newfrom"){S.panel=null;openSheet(b.dataset.kind)}
   else if(a==="edit")openSheet(b.dataset.kind,id);
   else if(a==="dayreco")dayRecosClaude();
@@ -1789,7 +1879,7 @@ document.addEventListener("click",e=>{
   else if(a==="logout")sb.auth.signOut();
 });
 document.addEventListener("keydown",e=>{if(e.key!=="Enter")return;if(e.target.id==="ravIn"){S.ravEdit=null;render()}else if(e.target.id==="todoIn"||e.target.id==="todoDue")addTodo();else if(e.target.id==="askIn"){const q=e.target.value.trim();if(q){e.target.value="";askClaude(q)}}else if(e.target.id==="ideaIn"){if(addIdea(e.target.value)){toast("Idée enregistrée");render()}}else if(e.target.id==="sportMin")addSport();else if(e.target.id==="stepIn")addStep(S.goal)});
-document.addEventListener("input",e=>{
+document.addEventListener("input",e=>{if(/^ci[0-2]$/.test(e.target.id||"")){S.ci={...(S.ci||{}),[e.target.id[2]]:e.target.value}}
   const el=e.target;
   if(el.id==="journal"){patch(el.dataset.day,{journal:el.value,journalAt:new Date().toISOString()});const js=$("#journalStamp");if(js)js.textContent=journalStamp(D(el.dataset.day))}
   else if(el.id==="ideaIn")S.ideaDraft=el.value;

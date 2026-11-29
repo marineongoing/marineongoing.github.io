@@ -76,7 +76,7 @@ Life ne doit presque rien demander à remplir : elle va chercher les infos et vi
 - Panneaux en « verre liquide » : fond blanc translucide léger, bordure blanche fine, `backdrop-filter: blur(16px)`.
 - Texte blanc, police **Sora** (fine : 200-300 pour les titres). Éléments sélectionnés : fond blanc, texte `#1B1B1D`.
 - Navigation : icônes des onglets en haut (icône + nom sur ordinateur, icônes seules sur mobile, juste après l'hibiscus).
-- Life : l'hibiscus détouré en haut à gauche (image `FLOWER`, avec une aura animée et un rebond au clic) ouvre la page Réglages, appelée `gestion` dans le code (page d'accueil du site, historique, Préférences).
+- Life : l'hibiscus détouré en haut à gauche (image `FLOWER`, avec une aura animée et un rebond au clic) ouvre un menu déroulant, même design que Study (`.flmenu`, `flMenuItems()`) : Historique (page `gestion` avec `S.gsub = "hist"`), Préférences, Personnalisation, Accueil marineongoing.
 - Couleurs des émotions (Life) : pastels assortis à l'hibiscus : Heureuse `#FFB070`, Enjouée `#FF8C9E`, Fatiguée `#8CCBE3` (gris-bleu brume), Anxieuse `#E77FBF`, Triste `#94A0FF` (pervenche).
   L'aura de l'accueil mélange les 2 émotions les plus fréquentes des 7 derniers jours (une 3e en cas d'égalité).
 - Palette pastel vive commune à toute l'app Life (accents, catégories, graphiques, conseils) : pêche `#FFB070`, rose `#FF8C9E`, corail doux `#FF6F8A`, orchidée `#E77FBF`, lilas `#B49CFA`, pervenche `#94A0FF`, bleu ciel `#8FBEFA`, gris-bleu brume `#8CCBE3`, sable `#FFD98A`. Pas de vert ni de couleur criarde.

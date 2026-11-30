@@ -2622,9 +2622,10 @@ async function rxRun(){if(rxBusy||!rxQueue.length)return;const job=rxQueue.shift
   if(job.kind==="hard"){const g=rxBank(job.sid).gen;if(g._hard||(g._hardPart||0)>=job.part)return rxRun()} /* déjà fait (par exemple sur un autre appareil) */
   if(job.kind==="note"&&!rxNeedsGen(job.sid,job.id))return rxRun();
   /* abonnement : la demande part dans la file, une tâche Claude Code la traite */
-  if(subOn()){try{if(job.kind==="hard"){for(let p=job.part;p<=3;p++)if(!cqHas("rx",m=>m.kind==="hard"&&m.sid===job.sid&&m.part===p))cqAdd("rx",rxPrompt({...job,part:p}),{...job,part:p})}
+  if(subOn()){const n0=Object.keys(cq).length;try{if(job.kind==="hard"){for(let p=job.part;p<=3;p++)if(!cqHas("rx",m=>m.kind==="hard"&&m.sid===job.sid&&m.part===p))cqAdd("rx",rxPrompt({...job,part:p}),{...job,part:p})}
       else if(!cqHas("rx",m=>m.id===job.id)){const txt=((state.notes[job.id]||{}).content||"").trim();cqAdd("rx",rxPrompt(job),{...job,h:hashStr(txt),len:txt.length})}}catch(e){}
-    if(state.view==="revs")renderRevs();return rxRun()}
+    /* réaffiche seulement si une demande vient d'être ajoutée, sinon renderRevs et rxRun se rappellent sans fin */
+    if(state.view==="revs"&&Object.keys(cq).length>n0)renderRevs();return rxRun()}
   if(!sampleFn)return;
   rxBusy=job;if(state.view==="revs")renderRevs();
   try{const r=await sampleFn(rxPrompt(job),{cache:false,maxTokens:9000,webSearch:true,quick:true});rxApply(job,r.text)}

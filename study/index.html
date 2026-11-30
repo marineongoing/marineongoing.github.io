@@ -790,7 +790,7 @@ dialog.notedlg{border-radius:30px!important}
 .avg-card{position:relative;cursor:pointer}
 .avg-card.sel{outline:2px solid rgba(255,255,255,.8);outline-offset:2px}
 .spark{display:block;width:100%;height:26px;margin:6px 0 2px;color:var(--c);filter:drop-shadow(0 0 4px var(--c))}
-.need{display:block;font-size:12px;margin-top:2px}.need.ok{color:#8FD69A}.need.ko{color:#F2A7B8}
+.need{display:block;font-size:12px;margin-top:2px}.need strong{font-weight:500;color:var(--ink)}.need.ok{color:#8FD69A}.need.ko{color:#F2A7B8}
 .addg{position:absolute;top:6px;right:6px;font-size:18px!important;line-height:1}
 .rowact{white-space:nowrap}
 @media (max-width:700px){
@@ -2401,6 +2401,29 @@ function eventsOn(date){
 const fmtN=x=>(Math.round(x*100)/100).toString().replace(".",",");
 function avgOf(list){const g=list.filter(x=>x.score!==""&&x.score!=null&&!isNaN(+x.score));let w=0,sum=0;
   for(const x of g){const c=+x.coef||1;sum+=(+x.score/(+x.max||20))*20*c;w+=c}return w?sum/w:null}
+/* Objectif de moyenne : combien de notes de 20, 19 ou 18 faut-il ?
+   w et sm = total des coefficients et des points déjà obtenus, coefs = coefficients des prochaines notes, dans l'ordre. */
+const NEED_MAX=10,GOAL_MIN=18,GOAL_MAX=20; /* objectif commun à toutes les matières : entre 18 et 20 de moyenne */
+function needPlan(w,sm,g,coefs){const reach=v=>{let W=w,S=sm;for(let i=0;i<coefs.length;i++){W+=coefs[i];S+=v*coefs[i];if(S/W>=g-1e-9)return i+1}return null};
+  let W=w,S=sm;for(const c of coefs){W+=c;S+=20*c}
+  return {n:[20,19,18].map(v=>[v,reach(v)]),best:W?Math.floor(S/W*100+1e-6)/100:null}}
+function needHTML(sid,g,list,over){const has=x=>x.score!==""&&x.score!=null&&!isNaN(+x.score),cf=x=>+x.coef||1;let w=0,sm=0;
+  for(const x of list)if(has(x)){const c=cf(x);w+=c;sm+=(+x.score/(+x.max||20))*20*c}
+  /* prochaines notes : les évaluations « à venir » avec leur coefficient, puis le coefficient le plus courant de la matière (celui du BTS si elle n'a pas de note) */
+  const plan=list.filter(x=>!has(x)).sort((a,b)=>a.date.localeCompare(b.date)).map(cf).slice(0,NEED_MAX);
+  const freq={};for(const x of list){const c=cf(x);freq[c]=(freq[c]||0)+1}
+  const usual=+(Object.keys(freq).sort((a,b)=>freq[b]-freq[a]||a-b)[0]||BTS_COEF[sid]||1);
+  const coefs=plan.slice();if(!over)while(coefs.length<NEED_MAX)coefs.push(usual);
+  const a=w?sm/w:null,s=n=>n>1?"s":"",cTxt=k=>"coef. "+coefs.slice(0,k).filter((c,i,l)=>!i||c!==l[i-1]).map(fmtN).join(" puis ");
+  if(a!=null&&a>=g-1e-9){if(!coefs.length)return "";const req=(g*(w+coefs[0])-sm)/coefs[0];
+    return req<=1e-9?`<span class="need ok">Objectif tenu, même avec 0 au prochain devoir (${cTxt(1)})</span>`:`<span class="need ok">Pour rester à ${GOAL_MIN} ou plus : au moins ${fmtN(Math.min(20,Math.ceil(req*4-1e-9)/4))} au prochain devoir (${cTxt(1)})</span>`}
+  const p=needPlan(w,sm,g,coefs);
+  if(p.n[0][1]==null){if(!coefs.length)return a==null?"":`<span class="need ko">${GOAL_MIN} de moyenne impossible : l'année est terminée, ta moyenne est de ${fmtN(a)}</span>`;
+    return `<span class="need ko">${GOAL_MIN} de moyenne impossible, même avec ${coefs.length} note${s(coefs.length)} de 20 (${cTxt(coefs.length)}). Le plus proche : ${fmtN(p.best)} de moyenne</span>`}
+  const ok=p.n.filter(x=>x[1]!=null),no=p.n.filter(x=>x[1]==null).map(x=>x[0]);
+  const far=no.filter(v=>!over&&v>g),low=no.filter(v=>over||v<=g);
+  const parts=ok.map(([v,n],i)=>`<strong>${n}</strong>${i?"":` note${s(n)}`} de ${v}`),mx=Math.max(...ok.map(x=>x[1]));
+  return `<span class="need">Pour atteindre ${fmtN(g)} : ${parts.length>1?parts.slice(0,-1).join(", ")+" ou "+parts[parts.length-1]:parts[0]} (${cTxt(mx)})${far.length?`. Avec des ${far.join(" ou ")}, il en faudrait plus de ${coefs.length}`:""}${low.length?`. Des ${low.join(" ou ")} ne suffiraient pas`:""}</span>`}
 const BTS_COEF={cge:3,ang:3,cejm:3,rcnv:5,rcd:4,arc:3};
 function gradeChart(gs){const pts=gs.filter(g=>g.score!==""&&g.score!=null).map(g=>({...g,v:(+g.score/(+g.max||20))*20})).sort((a,b)=>a.date.localeCompare(b.date));
   if(pts.length<2)return "";
@@ -2425,13 +2448,12 @@ function renderEvals(){
       ${est?`<div class="est"><span>Estimation BTS</span><b>${fmtN(est.v)}<small> / 20</small></b><small class="hint">Coefficients officiels (E4 = 5, E5 = 4, les autres = 3) · ${est.n}/6 matières notées</small></div>`:""}
       ${exams.length?`<div class="ev-exams"><h3 class="nl-sec" style="margin-top:16px">Prochains examens</h3><ul class="uplist">${exams.map(e=>upItem(e,t,false)).join("")}</ul></div>`:""}</div>
     <div class="panel"><h2>Moyenne par matière</h2><div class="avg-grid">${SUBJECTS.map(sj=>{const a=avgOf(gs.filter(g=>g.subject===sj.id));const n=gs.filter(g=>g.subject===sj.id).length;
-      const g=state.goals[sj.id];const st=g&&a!=null?(a>=g?`<span class="gok">objectif atteint</span>`:`<span class="gko">${fmtN(g-a)} pt sous l'objectif</span>`):"";
+      const g=GOAL_MIN;const st=a!=null?(a>=g-1e-9?`<span class="gok">objectif atteint</span>`:`<span class="gko">${fmtN(g-a)} pt sous l'objectif</span>`):"";
       const sg=gs.filter(x=>x.subject===sj.id&&x.score!==""&&x.score!=null).map(x=>({d:x.date,v:(+x.score/(+x.max||20))*20,c:+x.coef||1})).sort((p,q)=>p.d.localeCompare(q.d));
-      let need="";if(g){let w=0,sm=0;for(const x of sg){w+=x.c;sm+=x.v*x.c}const req=g*(w+1)-sm;
-        need=req<=0?`<span class="need ok">Objectif tenu, même avec 0 au prochain devoir</span>`:req>20?`<span class="need ko">Il faudrait ${fmtN(req)} au prochain devoir : vise sur plusieurs notes</span>`:`<span class="need">Il te faut ${fmtN(Math.ceil(req*4)/4)} au prochain devoir (coef. 1)</span>`}
+      const need=needHTML(sj.id,g,gs.filter(x=>x.subject===sj.id),t>state.semesters[k].end);
       const spark=sg.length>=2?(()=>{const W=100,H=26,xs=sg.map((_,i)=>i/(sg.length-1)*W),ys=sg.map(x=>H-2-(x.v/20)*(H-4));return `<svg class="spark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><polyline points="${xs.map((x,i)=>x.toFixed(1)+","+ys[i].toFixed(1)).join(" ")}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>`})():"";
       return `<div class="avg-card${F===sj.id?" sel":""}" data-evf="${sj.id}" style="--c:${sj.c}"><b>${a==null?"–":fmtN(a)}</b><span>${sj.name}</span><br><span>${n} évaluation${n>1?"s":""}</span>${spark}
-        <div class="goal"><button class="btn ghost" data-goal="${sj.id}">${g?"Objectif : "+fmtN(g):"Fixer un objectif"}</button>${st}${need}</div>
+        <div class="goal"><span class="gval">Objectif : ${GOAL_MIN} à ${GOAL_MAX}</span>${st}${need}</div>
         <button class="btn ghost icon addg" data-addg="${sj.id}" aria-label="Ajouter une note en ${esc(sj.name)}" title="Ajouter une note">＋</button></div>`}).join("")}</div></div></div>
   <div class="ev-chart${F?" filtered":""}">${gradeChart(gsF)}</div>
   <div class="panel"><div class="weekbar" style="margin-bottom:6px"><h2>${F?"Évaluations · "+esc(SUBJ[F].name):"Toutes mes évaluations"}</h2>${F?`<button class="btn ghost" data-act="evclear">✕ Tout afficher</button>`:""}</div>`;
@@ -2461,10 +2483,7 @@ $("#view-evals").addEventListener("click",async e=>{const b=e.target.closest("bu
   if(b.dataset.act==="evclear"){state.evFilter=null;renderEvals();return}
   if(b.dataset.addg){openGrade(null);grForm.subject.value=b.dataset.addg;return}
   if(b.dataset.gdel){const g=state.grades.find(x=>x.id===b.dataset.gdel);if(!g||!await uiConfirm("Supprimer l'évaluation « "+g.title+" » ?"))return;state.grades=state.grades.filter(x=>x!==g);persist("grades",{items:state.grades,goals:state.goals});renderEvals();return}
-  if(b.dataset.goal){const cur=state.goals[b.dataset.goal];const v=await uiPrompt("Moyenne visée en "+SUBJ[b.dataset.goal].name+" (sur 20, vide pour retirer)",cur??"","Ex. 14");
-    if(v===null)return;const t=v.trim().replace(",",".");if(t===""){const g={...state.goals};delete g[b.dataset.goal];state.goals=g}else{const n=+t;if(isNaN(n)||n<0||n>20){toast("Indique une moyenne entre 0 et 20.");return}state.goals={...state.goals,[b.dataset.goal]:n}}
-    persist("grades",{items:state.grades,goals:state.goals});renderEvals()}
-  else if(b.dataset.act==="addgrade")openGrade(null);else if(b.dataset.grade)openGrade(b.dataset.grade);else if(b.dataset.ev)openEvent(b.dataset.ev,b.dataset.on,b.dataset.st)});
+  if(b.dataset.act==="addgrade")openGrade(null);else if(b.dataset.grade)openGrade(b.dataset.grade);else if(b.dataset.ev)openEvent(b.dataset.ev,b.dataset.on,b.dataset.st)});
 /* ===================== Révisions par matière =====================
    Banque de questions par matière (document rb-<matière>) : QCM, vrai ou faux, flashcards, mot manquant,
    associations, remise en ordre, cas pratiques. Progression dans rp-<matière>.

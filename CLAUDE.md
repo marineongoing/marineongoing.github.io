@@ -1,4 +1,4 @@
-# marineongoing : mes apps perso (Life, Study, Work)
+# marineongoing : mes apps perso (Life, Study, Body, Work)
 
 Ce fichier présente le projet à Claude Code. Lis-le avant toute modification.
 
@@ -14,12 +14,13 @@ Ce fichier présente le projet à Claude Code. Lis-le avant toute modification.
 Site statique publié par GitHub Pages sur https://marineongoing.github.io (branche `main`). Pas de build, pas de framework : chaque app est un seul fichier HTML (CSS et JS inclus).
 
 ```
-index.html              page de lancement : life, study (+ réglages icônes / fond / flou, gardés en localStorage)
+index.html              page de lancement : life, study, body (+ réglages icônes / fond / flou, gardés en localStorage)
 manifest.webmanifest    manifest de la page de lancement
 sw.js                   « kill switch » : désinstalle l'ancien service worker qui contrôlait tout le site
 icon-*.png              icônes de la page de lancement
 life/                   app Life (ex « Mon quotidien ») : Accueil, Goals, Journal ; le menu « Plus » range Health, Habits, Finance, Career, À faire ; Réglages (ex « Gestion »)
 study/                  app Study (BTS NDRC à l'INSEEC) : cours, devoirs, évaluations, révisions, alternance
+body/                   app Body (calisthénie) : dashboard, séance du jour, plan, skills, yoga, habitudes, profil (mesures, photos avant / après)
 vie/                    ancienne adresse : redirige vers /life/ et désinstalle son ancien service worker
 supabase/migrations/    scripts SQL de la base (à appliquer dans l'ordre)
 ```
@@ -31,7 +32,7 @@ https://claude.ai/artifact/MdVHPkN3pLHnB1bJggHRQi. Il n'est plus sur la page de 
 
 1. **Ne modifie que les fichiers concernés**, au bon endroit : la page de lancement est `index.html` à la racine, Life est `life/index.html`, Study est `study/index.html`. Ne copie jamais le fichier d'une app à la racine.
 2. **Service worker** : à chaque modification d'une app, augmente le numéro de cache dans son `sw.js`
-   (`life/sw.js` : `mon-quotidien-vNN`, `study/sw.js` : `bts-ndrc-vNN`). Sinon l'iPhone garde l'ancienne version.
+   (`life/sw.js` : `mon-quotidien-vNN`, `study/sw.js` : `bts-ndrc-vNN`, `body/sw.js` : `body-vNN`). Sinon l'iPhone garde l'ancienne version.
    Un service worker ne doit supprimer que les caches de son propre préfixe.
 3. **Mobile et ordinateur** : chaque changement doit fonctionner sur iPhone (largeur 390 px) et sur ordinateur. Vérifie les deux.
 4. **Teste en local avant de publier** : lance `python3 -m http.server 8000` à la racine, ouvre http://localhost:8000, vérifie la page modifiée et la console (aucune erreur).
@@ -56,6 +57,8 @@ Tables (toutes avec RLS : chaque utilisatrice ne voit que ses lignes, `user_id =
 - `vie_items` (Life) : `id`, `kind`, `data`. kinds : `todo` (`text`, `date` = jour d'ajout, `due` = date limite, `done`), `exp` (dépense variable), `fix` (dépense fixe, avec `from`/`to`/`months`), `inc` (revenu, `rec` = « Chaque mois » ou « Ponctuel »), `idea` (boîte à idées du Journal : `text`, `date` = jour, `at` = date et heure d'ajout ; une idée notée coche aussi l'habitude liée au Journal), `event`, `cert`, `contact`, `goal` (avec `steps`), `habit` (`name`, `link` = donnée de l'app qui la coche toute seule, « Moi, à la main » ou « Moi, plusieurs jours par semaine » (cochée à la main, faite pour toute la semaine une fois `target` jours cochés), `target` facultatif, `unit` = unité libre de l'objectif pour une habitude cochée à la main, `from` = date de création).
 - `vie_prefs` (Life) : réglages (prénom, habitude du moment `focusHabit` (id d'une fiche `habit`), profil, objectifs, épargne `savings`, ajustements du reste à vivre `rav`, date de pose du stérilet hormonal `iud`, personnalisation `theme` (fond, teinte, flous, police, teintes des émotions), recos de Claude…).
 - `vie_tokens` (Life) : empreinte SHA-256 de la clé privée du raccourci Santé.
+- `cali_state` (Body) : une ligne par utilisatrice (`user_id`, `data jsonb` = tout le carnet : séances `logs`, habitudes `habits`, niveaux `levels`, mesures `meas`, liste des photos `photos`, `today`, `cardio`, `avatar`; `at` = horodatage de la dernière sauvegarde). Body garde une copie locale (localStorage `carnet-calis-v1`) et la version la plus récente gagne.
+- Stockage `cali-photos` (Body, privé) : `<user_id>/<id>.jpg` pour les photos avant / après et `<user_id>/avatar.jpg` pour la photo de profil, lues par liens signés.
 
 Fonctions :
 - `vie_save(p_day, p_patch)` : fusionne un patch dans la journée (appelée par Life).

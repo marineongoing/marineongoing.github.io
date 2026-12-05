@@ -125,7 +125,7 @@ dialog.sett::backdrop{background:rgba(10,8,6,.35)}
       <div class="lens"></div><span class="kicker">BTS NDRC</span><h2 class="title">Study</h2>
       <span class="chips"><span class="chip"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5"/></svg></i>Cours</span><span class="chip"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg></i>Révisions</span></span>
       <span class="foot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m2 9 10-5 10 5-10 5z"/><path d="M6 11v5c3 2 9 2 12 0v-5"/></svg>INSEEC Paris</span></a>
-    <a class="pill" href="body/" aria-label="Ouvrir Body, mon sport"><span class="lifeflower" aria-hidden="true"><img src="body/icon-192.png" alt=""></span>
+    <a class="pill" href="body/" aria-label="Ouvrir Body, mon sport"><span class="lifeflower" data-cat="body" aria-hidden="true"><img src="body/icon-192.png" alt=""></span>
       <div class="lens"></div><span class="kicker">calisthénie</span><h2 class="title">Body</h2>
       <span class="chips"><span class="chip">Séance</span><span class="chip">Yoga</span><span class="chip">Habitudes</span></span>
       <span class="foot">skills · mesures</span></a>
@@ -164,10 +164,13 @@ dialog.sett::backdrop{background:rgba(10,8,6,.35)}
     cap:{n:"Diplôme",svg:SV('<path d="m2 9 10-5 10 5-10 5z"/><path d="M6 11v5c3 2 9 2 12 0v-5"/>')},
     heart:{n:"Cœur",svg:SV('<path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"/>')},
     sun:{n:"Soleil",svg:SV('<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>')},
-    chart:{n:"Graphique",svg:SV('<path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/>')}
+    chart:{n:"Graphique",svg:SV('<path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/>')},
+    bodyapp:{n:"Body",img:"body/icon-192.png"},
+    lotus:{n:"Lotus",img:"body/lotus.png",contain:true},
+    dumbbell:{n:"Haltère",svg:SV('<path d="M6.5 7v10M3.5 9.5v5M17.5 7v10M20.5 9.5v5M6.5 12h11"/>')}
   };
-  const DEF={work:"brief",life:"hibiscus",study:"lys",bg:"default"};
-  const CATS=[["life","Life"],["study","Study"]];
+  const DEF={work:"brief",life:"hibiscus",study:"lys",body:"bodyapp",bg:"default"};
+  const CATS=[["life","Life"],["study","Study"],["body","Body"]];
   const BGS=[["default","Par défaut","var(--bgpc)"],["palms","Palmiers","var(--bgp)"],["sunset","Coucher de soleil","var(--bgs)"]];
   const KEY="mog-launcher";
   let st={};try{st=JSON.parse(localStorage.getItem(KEY)||"{}")}catch(e){}

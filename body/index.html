@@ -12,6 +12,7 @@
 <meta name="theme-color" content="#f4ece6">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <title>Body</title>
+<script>try{if(localStorage.getItem("body-theme")==="dark")document.documentElement.classList.add("dark")}catch(e){}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -46,8 +47,18 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
 .phz b{display:flex;align-items:center;gap:8px;font-weight:500}
 .phz b::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--acc);box-shadow:0 0 8px rgb(255 100 24/.7)}
 .phz small{font-size:13px;color:var(--mut);font-weight:400;padding-left:16px}
-.avatar{position:relative;flex:none;width:50px;height:50px;border-radius:50%;border:0;padding:0;background:var(--g1);color:#fff;font-size:18px;font-weight:500;display:grid;place-items:center}
-.avatar[aria-current=true]{box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--ink)}
+.tbar{display:flex;align-items:center;gap:10px}
+.avatar{position:relative;flex:none;width:54px;height:54px;border:0;padding:0;background:none;display:grid;place-items:center;-webkit-tap-highlight-color:transparent}
+.avatar::before{content:"";position:absolute;inset:-6px;border-radius:50%;background:radial-gradient(circle,rgb(255 150 190/.75) 0%,rgb(255 176 112/.45) 38%,rgb(180 156 250/.25) 60%,transparent 72%);filter:blur(6px);animation:aura 5s ease-in-out infinite;z-index:0}
+.avatar img.lotus{position:relative;z-index:1;width:50px;height:50px;object-fit:contain;border-radius:0;filter:drop-shadow(0 2px 6px rgb(226 88 156/.35));transition:transform .25s}
+.avatar:active img.lotus{transform:scale(.9)}
+.avatar[aria-current=true]{box-shadow:none}
+.avatar[aria-current=true]::before{inset:-10px;opacity:1}
+@keyframes aura{0%,100%{transform:scale(.92);opacity:.75}50%{transform:scale(1.12);opacity:1}}
+.thm{flex:none;width:38px;height:38px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--ink);display:grid;place-items:center;padding:0;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+.thm svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.thm .sun{display:none}html.dark .thm .sun{display:block}html.dark .thm .moon{display:none}
+html.dark .thm{border-color:rgb(255 255 255/.12);background:rgb(20 20 22/.6)}
 .avatar img{width:100%;height:100%;border-radius:50%;object-fit:cover;display:block}
 .login{position:fixed;inset:0;z-index:50;background:var(--bg);display:grid;place-items:center;padding:24px}
 .login[hidden]{display:none}
@@ -360,6 +371,59 @@ h2.sec{font-size:clamp(30px,4vw,40px);margin:22px 0 14px}
 .mr:first-of-type .b i{background:var(--acc)}
 .mr .v{color:var(--mut);text-align:right}
 @media(max-width:600px){.pair{grid-template-columns:1fr;gap:8px}.ft,.kept{padding:16px;min-height:170px;border-radius:26px}.ft b,.kept b{font-size:20px}.ft small,.kept span{font-size:16px}.dbars{height:120px;gap:3px}}
+html.dark{color-scheme:dark;--bg:#0a0a0b;--ink:#f3f1ef;--mut:#8f8c93;--line:#26262a;--card:#141416;--card2:#1b1b1e;--acc:#e4f45c;--pink:#ff7fc0;--grn:#9fe0a8;--on:#0a0a0b;--g2:radial-gradient(55% 62% at 50% 62%,#0b0e0c 0%,#0b0e0c 18%,transparent 75%),linear-gradient(160deg,#9db3a0,#6f8a76)}
+html.dark body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;font-weight:400;overflow-x:clip;padding-bottom:110px}
+html.dark .phz b::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--acc);box-shadow:0 0 8px rgb(228 244 92/.7)}
+html.dark .login input{min-height:50px;border:1px solid rgb(255 255 255/.18);border-radius:18px;background:var(--card);padding:0 16px;font-size:16px;color:var(--ink)}
+html.dark .mgrid input{min-height:48px;border:1px solid rgb(255 255 255/.18);border-radius:16px;background:var(--bg);padding:0 14px;font-size:16px;color:var(--ink);width:100%}
+html.dark .mc .d{font-size:13px;color:#d8d5d2}
+html.dark .dtin{min-height:34px;border:1px solid rgb(255 255 255/.18);border-radius:17px;background:var(--bg);padding:0 10px;font-size:14px;color:var(--ink);margin-left:auto}
+html.dark .phrow input[type=date]{min-height:48px;border:1px solid rgb(255 255 255/.18);border-radius:16px;background:var(--bg);padding:0 14px;font-size:16px;color:var(--ink)}
+html.dark .cbox .ln{position:absolute;top:0;bottom:0;left:50%;width:2px;background:var(--acc);box-shadow:0 0 8px rgb(228 244 92/.7)}
+html.dark .tabs{position:fixed;left:50%;bottom:max(14px,env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:20;display:flex;gap:2px;background:rgb(24 24 27/.86);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid rgb(255 255 255/.08);border-radius:40px;padding:6px;width:min(560px,calc(100% - 24px))}
+html.dark .tabs button[aria-selected=true]{background:var(--ink);color:#0a0a0b;opacity:1}
+html.dark .eline .el{position:absolute;left:0;right:0;top:14px;height:1.5px;background:rgb(255 255 255/.35)}
+html.dark .ep .dot{width:16px;height:16px;margin-top:6px;border-radius:50%;background:var(--bg);border:1.5px solid rgb(255 255 255/.7);transition:all .2s}
+html.dark .ep.on .dot{background:#fff;border-color:#fff}
+html.dark .ep.sel .dot{width:20px;height:20px;margin-top:4px;background:var(--acc);border-color:var(--acc);box-shadow:0 0 0 7px rgb(228 244 92/.22),0 0 12px rgb(228 244 92/.6)}
+html.dark .dp{border:1px solid rgb(255 255 255/.16);border-radius:30px;padding:10px 2px 9px;display:grid;justify-items:center;gap:3px;min-height:96px;background:var(--card)}
+html.dark .dp.td{background:var(--ink);color:#0a0a0b;border-color:var(--ink)}
+html.dark .dp.td .mu{border-top-color:#6b7d00}
+html.dark .chips button{min-height:44px;padding:0 15px;border-radius:22px;border:1px solid rgb(255 255 255/.18);background:none;white-space:nowrap}
+html.dark .chips button[aria-pressed=true]{background:var(--ink);color:#0a0a0b;border-color:var(--ink);font-weight:500}
+html.dark select{min-height:48px;width:100%;border:1px solid rgb(255 255 255/.18);border-radius:24px;background:var(--card2);padding:0 14px;font-size:16px}
+html.dark .est{font-size:14px;white-space:nowrap;border:1px solid rgb(255 255 255/.2);border-radius:20px;padding:6px 14px}
+html.dark .ex.ok{background:linear-gradient(160deg,#1c2a1f,#141416)}
+html.dark .demo{display:inline-block;margin-left:8px;font-size:12px;font-weight:500;color:var(--acc);text-decoration:none;border:1px solid rgb(228 244 92/.45);border-radius:10px;padding:1px 8px;vertical-align:2px;white-space:nowrap}
+html.dark .demo:hover{background:rgb(228 244 92/.12)}
+html.dark .pill{display:inline-block;font-size:12px;font-weight:500;padding:1px 9px;border-radius:10px;border:1px solid rgb(255 255 255/.2);margin-right:6px;white-space:nowrap}
+html.dark .go{min-height:56px;border:0;border-radius:30px;background:var(--ink);color:#0a0a0b;font-weight:600;font-size:16px;padding:0 22px}
+html.dark .ghost{min-height:44px;border:1px solid rgb(255 255 255/.2);border-radius:24px;background:none;padding:0 16px}
+html.dark .hb[aria-pressed=true]{border-color:rgb(228 244 92/.5)}
+html.dark .hb[aria-pressed=true] .bx{background:var(--acc);border-color:var(--acc);box-shadow:0 0 10px rgb(228 244 92/.5)}
+html.dark .st{font-size:12px;font-weight:500;white-space:nowrap;padding:3px 10px;border-radius:12px;border:1px solid rgb(255 255 255/.2)}
+html.dark .rules ul{margin:0;padding-left:1.1em;color:#d8d5d2}
+html.dark .stp button{min-width:44px;min-height:44px;border-radius:50%;border:1px solid rgb(255 255 255/.2);background:none;font-size:18px}
+html.dark .poses li.cur small{color:rgb(228 244 92/.75)}
+html.dark .hm .c{aspect-ratio:1;border-radius:12px;position:relative;display:grid;place-items:center;font-size:12px;color:#0a0a0b;font-weight:500}
+html.dark .pzc .note2{color:rgb(255 255 255/.8)}
+html.dark .cta{display:flex;align-items:center;gap:14px;width:100%;min-height:66px;margin-top:12px;border:0;border-radius:34px;background:#d9ee9a;color:#16200a;padding:10px 22px 10px 12px;text-align:left;font-size:17px;font-weight:500}
+html.dark .cta .pl{flex:none;width:44px;height:44px;border-radius:50%;background:#16200a;display:grid;place-items:center}
+html.dark .cta .pl i{margin-left:4px;border-left:13px solid #d9ee9a;border-top:8px solid transparent;border-bottom:8px solid transparent}
+html.dark .cta .m{color:#4d5a2c;font-size:15px;white-space:nowrap}
+html.dark .hl span{display:block;color:#77747b}
+html.dark .sks i{height:8px;border-radius:4px;background:#2a2a2e}
+html.dark .msr .d{font-size:13px;color:#d8d5d2;min-width:4.5em;text-align:right}
+html.dark .ins{margin:0;padding-left:1.1em;display:grid;gap:8px;color:#d8d5d2}
+html.dark .dbars i{display:block;border-radius:20px;background:#232326;height:100%}
+html.dark .dbars i.f{background:#1a1a1c}
+html.dark .dtag{position:absolute;top:-6px;transform:translateX(-50%);background:var(--ink);color:#0a0a0b;font-size:12px;font-weight:600;padding:3px 9px;border-radius:12px;white-space:nowrap}
+html.dark .dtag span{color:#8f8c93;font-weight:400}
+html.dark .mr .b{height:8px;border-radius:4px;background:#2a2a2e;position:relative}
+html.dark .mr:first-of-type .b i{background:#d9ee9a}
+html.dark body::before{background:#0a0a0b url(bg-dark.jpg) center/cover no-repeat}
+@media(max-width:700px){html.dark body::before{background-position:62% center}}
+html.dark .ndot{border-color:#2a1a12}
 </style>
 
 </head>
@@ -369,7 +433,7 @@ h2.sec{font-size:clamp(30px,4vw,40px);margin:22px 0 14px}
 <header class="top">
   <div class="wrap">
     <div class="phz" id="phz">Phase 1 · Démarrage</div>
-    <button class="avatar" data-a="prof" aria-label="Profil et mesures"><span id="avl">M</span><span class="ndot" id="ndot" hidden></span></button>
+    <div class="tbar"><button class="avatar" data-a="prof" aria-label="Profil et mesures"><img class="lotus" src="lotus.png" alt=""><span class="ndot" id="ndot" hidden></span></button><button class="thm" id="thm" type="button" aria-label="Passer en mode sombre"><svg class="moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg><svg class="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></svg></button></div>
   </div>
 </header>
 <nav class="tabs" id="tabs" role="tablist" aria-label="Sections">
@@ -718,7 +782,7 @@ function rYoga(){
   const mm=s=>Math.floor(s/60)+':'+pad(s%60);
   $('#v-yoga').innerHTML=`<h2 class="sec">Yoga du matin</h2>
   <div class="chips" style="margin-bottom:16px">${Object.keys(FLOWS).map(k=>`<button data-a="yf" data-k="${k}" aria-pressed="${Y.f===k}">${FLOWS[k].n} · ${FLOWS[k].m} min</button>`).join('')}</div>
-  <div class="yg"><div class="gc ycard"><div class="ring"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" fill="none" stroke="rgb(255 255 255/.25)" stroke-width="3"/><circle cx="50" cy="50" r="46" fill="none" stroke="${end?'#ff6418':'#fff'}" stroke-width="3" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C*(1-frac)}"/></svg><div class="in">${end?'':`<span class="rfig">${fig(pinfo(P[0]).k,92)}</span>`}<span class="num">${end?'Fini':mm(Y.left)}</span><span class="pn">${end?'Bravo, yoga coché':esc(P[0])}</span>${end?'':`<span class="pen">${esc(pinfo(P[0]).en)}</span>`}<span style="font-size:13px;opacity:.8">${end?'':'reste '+mm(rem)}</span></div></div>
+  <div class="yg"><div class="gc ycard"><div class="ring"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" fill="none" stroke="rgb(255 255 255/.25)" stroke-width="3"/><circle cx="50" cy="50" r="46" fill="none" stroke="${end?(TH()?'#e4f45c':'#ff6418'):'#fff'}" stroke-width="3" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C*(1-frac)}"/></svg><div class="in">${end?'':`<span class="rfig">${fig(pinfo(P[0]).k,92)}</span>`}<span class="num">${end?'Fini':mm(Y.left)}</span><span class="pn">${end?'Bravo, yoga coché':esc(P[0])}</span>${end?'':`<span class="pen">${esc(pinfo(P[0]).en)}</span>`}<span style="font-size:13px;opacity:.8">${end?'':'reste '+mm(rem)}</span></div></div>
   <p class="ycue">${end?'':esc(P[2])}</p>
   <div class="ybtn"><button class="ghost" data-a="yp" aria-label="Posture précédente">‹</button><button class="go" style="min-width:150px" data-a="yr">${Y.run?'Pause':end?'Recommencer':'Démarrer'}</button><button class="ghost" data-a="yn" aria-label="Posture suivante">›</button></div></div>
   <ol class="poses">${F.p.map((p,i)=>{const q=pinfo(p[0]);return `<li class="${i===Y.i?'cur':i<Y.i?'past':''}">${fig(q.k,64)}<span><b>${esc(p[0])}</b>${q.en?`<small>${esc(q.en)}</small>`:''}</span><span class="sec2">${p[1]} s</span></li>`}).join('')}</ol></div>`;
@@ -728,12 +792,12 @@ function rHab(){
   const t=today().date,now=new Date(),m=addD(monday(now),-28),pz=S.pauses[t]||0;
   let cells='';for(let i=0;i<35;i++){const d=addD(m,i),s=ymd(d),h=S.habits[s]||{},n=HAB.filter(([k])=>h[k]).length,fut=dd(d,now)>0,ses=logsOn(s).length>0;
     if(i%7===0)cells+=`<span class="hd" style="text-align:left">${short(d).split(' ')[0]}</span>`;
-    cells+=`<span class="c ${ses?'ses':''} ${fut?'fut':''} ${s===t?'td':''}" style="background:color-mix(in srgb,#ff6418 ${Math.round(n/HAB.length*100)}%,#eadfd6);color:${n>2?'#0a0a0b':'#2a211c'}" title="${short(d)} : ${n}/${HAB.length} habitudes">${n||''}</span>`}
+    cells+=`<span class="c ${ses?'ses':''} ${fut?'fut':''} ${s===t?'td':''}" style="background:color-mix(in srgb,${TH()?'#e4f45c':'#ff6418'} ${Math.round(n/HAB.length*100)}%,${TH()?'#1b1b1e':'#eadfd6'});color:${n>2||!TH()?(n>2?'#0a0a0b':'#2a211c'):'#f3f1ef'}" title="${short(d)} : ${n}/${HAB.length} habitudes">${n||''}</span>`}
   $('#v-habitudes').innerHTML=`<div class="two"><div>${habQuick().replace('<h3>En dehors de la salle, aujourd’hui</h3>','<h3>Aujourd’hui</h3>')}
   <div class="habq gc pzc"><h3>Pauses mouvement</h3><div class="pz"><button class="ghost" data-a="pz" data-n="-1" aria-label="Retirer une pause">−</button><span class="num">${pz}</span><button class="go" style="padding:0 18px" data-a="pz" data-n="1">+1 pause</button><span class="mut">objectif 8 dans la journée</span></div>
   <p class="note2">Mets une alarme toutes les heures sur ton téléphone. À chaque pause, une au choix :</p><ul class="idea"><li>10 squats lents</li><li>Monter et descendre un étage</li><li>Chat-vache debout × 8</li><li>Fente basse 30 s par côté</li><li>Suspension à un cadre de porte solide</li><li>Faire le tour du bureau ou du couloir</li></ul></div></div>
   <div><h3 style="font-size:22px;margin-bottom:10px">5 dernières semaines</h3><div class="hm"><span></span>${['L','M','M','J','V','S','D'].map(x=>`<span class="hd">${x}</span>`).join('')}${cells}</div>
-  <div class="leg"><span><i style="background:#eadfd6;border:1px solid var(--line)"></i>0 habitude</span><span><i style="background:#ff6418"></i>${HAB.length} sur ${HAB.length}</span><span><i style="border:1.5px solid var(--pink);border-radius:50%"></i>séance faite</span></div></div></div>`;
+  <div class="leg"><span><i style="background:${TH()?'#1b1b1e':'#eadfd6'};border:1px solid var(--line)"></i>0 habitude</span><span><i style="background:var(--acc)"></i>${HAB.length} sur ${HAB.length}</span><span><i style="border:1.5px solid var(--pink);border-radius:50%"></i>séance faite</span></div></div></div>`;
 }
 
 function rJournal(){
@@ -748,7 +812,7 @@ function rJournal(){
   const head=elapsed===0?`<em>J-${dd(START,now)}</em> avant ta séance 0<span>ton parcours commence le ${short(START)}</span>`:`<em>${nAct} ${nAct>1?'jours actifs':'jour actif'}</em><span>sur ${elapsed} depuis le ${short(START)}</span>`;
   const ti=win.findIndex(d=>dd(d,now)===0);
   const bars=win.map(d=>{const s=ymd(d),A=act(s),fut=dd(d,now)>0;if(fut)return '<i class="f" style="height:100%"></i>';
-    const h=A.cal?100:A.car?78:A.yo?58:A.rec?42:14,c=A.cal?'#8fcf86':A.car?'#ff7a1f':A.yo?'#ff7fc0':A.rec?'#ab9d93':'rgb(42 33 28/.1)';return `<i style="height:${h}%;background:${c}" title="${short(d)}"></i>`}).join('');
+    const h=A.cal?100:A.car?78:A.yo?58:A.rec?42:14,c=A.cal?'#8fcf86':A.car?'#ff7a1f':A.yo?'#ff7fc0':A.rec?(TH()?'#8f8c93':'#ab9d93'):(TH()?'#2a2a2e':'rgb(42 33 28/.1)');return `<i style="height:${h}%;background:${c}" title="${short(d)}"></i>`}).join('');
   const dayN=dd(now,START)+1;
   const tag=ti>-1&&dayN>0?`<span class="dtag" style="left:${(ti+.5)/28*100}%;${ti<3?'transform:translateX(-12px)':ti>24?'transform:translateX(calc(-100% + 12px))':''}">Jour ${dayN} <span>sur 28</span></span>`:'';
   const EW={1:'Pas motivée',2:'Pas motivée',3:'Moyen',4:'En forme',5:'En forme'};
@@ -757,7 +821,7 @@ function rJournal(){
   const hm=x=>x>=60?Math.floor(x/60)+' h '+(x%60?pad(x%60):''):x+' min';
   const reg=elapsed?Math.round(nAct/elapsed*100):0;
   let best=0,run=0;Object.keys(S.habits).sort().forEach((k,i,a)=>{if(!S.habits[k].yoga){run=0;return}const prev=i&&S.habits[a[i-1]]&&S.habits[a[i-1]].yoga&&dd(pd(k),pd(a[i-1]))===1;run=prev?run+1:1;best=Math.max(best,run)});
-  const kpis=[['Régularité',reg+'<small> %</small>','jours actifs depuis le début','#ff6418'],['Séances muscu',cal.length,`${weekCount(m0)} / ${targetOf(now)} cette semaine`,'#9fe0a8','radial-gradient(ellipse 75% 85% at 50% 50%,#c9f1c3 0%,#a2cd9b 30%,#7fae7a 65%,#5e8f5f 100%)'],['Temps d’entraînement',hm(mins),cal.length?'≈ '+Math.round(mins/S.logs.length)+' min par séance':'aucune séance encore','#ffa62b','radial-gradient(ellipse 70% 80% at 50% 52%,#ffa62b 0%,#ff8a1f 28%,#ff6418 52%,#ff7c3f 78%,#ffa47c 100%)'],['Série yoga',yogaStreak()+'<small> j</small>','record : '+best+' j','#ff8fc0','radial-gradient(ellipse 70% 80% at 52% 55%,#ff7a5c 0%,#ff6f86 30%,#ff8fc0 60%,#f7bde3 100%)']];
+  const kpis=[['Régularité',reg+'<small> %</small>','jours actifs depuis le début',TH()?'#e4f45c':'#ff6418'],['Séances muscu',cal.length,`${weekCount(m0)} / ${targetOf(now)} cette semaine`,'#9fe0a8','radial-gradient(ellipse 75% 85% at 50% 50%,#c9f1c3 0%,#a2cd9b 30%,#7fae7a 65%,#5e8f5f 100%)'],['Temps d’entraînement',hm(mins),cal.length?'≈ '+Math.round(mins/S.logs.length)+' min par séance':'aucune séance encore','#ffa62b','radial-gradient(ellipse 70% 80% at 50% 52%,#ffa62b 0%,#ff8a1f 28%,#ff6418 52%,#ff7c3f 78%,#ffa47c 100%)'],['Série yoga',yogaStreak()+'<small> j</small>','record : '+best+' j','#ff8fc0','radial-gradient(ellipse 70% 80% at 52% 55%,#ff7a5c 0%,#ff6f86 30%,#ff8fc0 60%,#f7bde3 100%)']];
   /* skills */
   const sk=Object.keys(LV).map(k=>{const l=S.levels[k];return `<div class="skr"><span class="skn">${LV[k].t}</span><span class="sks">${[1,2,3,4,5].map(n=>`<i class="${n<=l?'on':''}"></i>`).join('')}</span><span class="skv">${l}/5</span><span class="skl">${esc(LV[k].L[l-1].n)}</span></div>`}).join('');
   /* mesures */
@@ -777,15 +841,15 @@ function rJournal(){
   <div class="kpis">${kpis.map(([t,v,sub,c,bg])=>`<div class="kpi${bg?' aura':''}"${bg?` style="background:${bg}"`:''}><span class="kt">${bg?'':`<i style="background:${c}"></i>`}${t}</span><span class="num">${v}</span><span class="ks">${sub}</span></div>`).join('')}</div>
   <h3 class="dh">Activité · 28 jours</h3>
   <div class="dbars">${bars}${tag}</div>
-  <div class="dleg"><span><i style="background:#8fcf86"></i>muscu / calis</span><span><i style="background:#ff7a1f"></i>cardio</span><span><i style="background:#ff7fc0"></i>yoga</span><span><i style="background:#ab9d93"></i>récup</span></div>
+  <div class="dleg"><span><i style="background:#8fcf86"></i>muscu / calis</span><span><i style="background:#ff7a1f"></i>cardio</span><span><i style="background:#ff7fc0"></i>yoga</span><span><i style="background:${TH()?'#8f8c93':'#ab9d93'}"></i>récup</span></div>
   <div class="pair"><div class="ch"><b>Évolution de l’énergie</b><div class="chart" id="ch-en"></div></div><div class="ch"><b>Évolution des habitudes</b><div class="chart" id="ch-hb"></div></div></div>
   <div class="dgrid"><div class="dcard"><h3>Skills</h3>${sk}</div><div class="dcard"><h3>Mensurations</h3>${ms||'<p class="mut" style="margin:0">Enregistre tes mesures dans ton profil pour voir leur évolution ici.</p>'}</div></div>
   <div class="dcard" style="margin-top:10px"><h3>Analyse</h3>${ins.length?`<ul class="ins">${ins.map(x=>`<li>${x}</li>`).join('')}</ul>`:'<p class="mut" style="margin:0">Les analyses apparaissent après tes premiers jours d’entraînement.</p>'}</div>`;
   const lv=e=>e<=2?1:e===3?2:3;
   const en=S.logs.filter(l=>l.e).sort((a,b)=>a.date.localeCompare(b.date)).slice(-14).map(l=>({d:pd(l.date),v:lv(l.e)}));
   const days=win.filter(d=>dd(d,now)<=0&&dd(d,START)>=0).map(d=>({d,v:HAB.filter(([k])=>(S.habits[ymd(d)]||{})[k]).length}));
-  chartLine('#ch-en',en,{min:1,max:3,labels:{1:'Pas motivée',2:'Moyen',3:'En forme'},ink:'#2a211c',empty:'La courbe apparaît après 2 séances.'});
-  chartLine('#ch-hb',days,{min:0,max:HAB.length,labels:{0:'0',[HAB.length]:HAB.length+'/'+HAB.length},ink:'#2a211c',area:true,empty:'La courbe apparaît après 2 jours.'});
+  chartLine('#ch-en',en,{min:1,max:3,labels:{1:'Pas motivée',2:'Moyen',3:'En forme'},ink:TH()?'#f3f1ef':'#2a211c',empty:'La courbe apparaît après 2 séances.'});
+  chartLine('#ch-hb',days,{min:0,max:HAB.length,labels:{0:'0',[HAB.length]:HAB.length+'/'+HAB.length},ink:TH()?'#f3f1ef':'#2a211c',area:true,empty:'La courbe apparaît après 2 jours.'});
   rWeek();
 }
 function chartLine(sel,pts,o){const el=$(sel);if(!el)return;
@@ -799,6 +863,10 @@ function chartLine(sel,pts,o){const el=$(sel);if(!el)return;
     el.innerHTML=`<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${g}${area}<path d="${d}" fill="none" stroke="${o.ink}" stroke-width="2.5" stroke-linecap="round"/><circle cx="${last[0]}" cy="${last[1]}" r="5" fill="${o.ink}"/><text x="${L}" y="${H-6}" font-size="12" fill="${o.ink}" fill-opacity=".7">${short(pts[0].d)}</text><text x="${W-R}" y="${H-6}" text-anchor="end" font-size="12" fill="${o.ink}" fill-opacity=".7">${short(pts[pts.length-1].d)}</text></svg>`};
   draw();if(window.ResizeObserver){if(el._ro)el._ro.disconnect();el._ro=new ResizeObserver(draw);el._ro.observe(el)}}
 
+function TH(){return document.documentElement.classList.contains('dark')}
+function setTheme(dk){document.documentElement.classList.toggle('dark',dk);try{localStorage.setItem('body-theme',dk?'dark':'light')}catch(e){}
+  const m=document.querySelector('meta[name=theme-color]');if(m)m.content=dk?'#0a0a0b':'#f4ece6';
+  const b=document.getElementById('thm');if(b)b.setAttribute('aria-label',dk?'Passer en mode clair':'Passer en mode sombre');render()}
 function render(){header();rJour();if(ui.view==='semaine')rSem();if(ui.view==='skills')rSkills();if(ui.view==='yoga')rYoga();if(ui.view==='habitudes')rHab();if(ui.view==='journal')rJournal();if(ui.view==='profil')rProfil()}
 function show(v){ui.view=v;document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===v));render()}
 const VIEWS=['jour','semaine','skills','yoga','habitudes','journal','profil'];
@@ -854,7 +922,7 @@ window.addEventListener('hashchange',()=>{const v=location.hash.slice(1);if(VIEW
 
 const h0=location.hash.slice(1);show(VIEWS.includes(h0)?h0:'journal');
 
-async function loadAvatar(){if(!udb||!S.avatar)return;try{const {data}=await sb.storage.from(BUCKET).createSignedUrl(phPath('avatar'),86400);if(data){const b=document.querySelector('.avatar');const l=$('#avl');if(l)l.remove();let im=b.querySelector('img');if(!im){im=document.createElement('img');im.alt='';b.prepend(im)}im.src=data.signedUrl}}catch(e){}}
+async function loadAvatar(){return;if(!udb||!S.avatar)return;try{const {data}=await sb.storage.from(BUCKET).createSignedUrl(phPath('avatar'),86400);if(data){const b=document.querySelector('.avatar');const l=$('#avl');if(l)l.remove();let im=b.querySelector('img');if(!im){im=document.createElement('img');im.alt='';b.prepend(im)}im.src=data.signedUrl}}catch(e){}}
 async function setAvatar(file){if(!udb)return;try{const img=await shrink(file);const {error}=await sb.storage.from(BUCKET).upload(phPath('avatar'),await toBlob(img),{contentType:'image/jpeg',upsert:true});if(error)throw error;S.avatar=Date.now();save();loadAvatar()}catch(e){ui.phmsg='La photo de profil n’a pas pu être enregistrée.';rProfil()}}
 async function boot(session){
   if(!session){$('#login').hidden=false;return}
@@ -874,5 +942,6 @@ if(sb){
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
 </script>
+<script>document.getElementById("thm").addEventListener("click",()=>setTheme(!TH()));if(TH()){const m=document.querySelector("meta[name=theme-color]");if(m)m.content="#0a0a0b";document.getElementById("thm").setAttribute("aria-label","Passer en mode clair")}</script>
 </body>
 </html>

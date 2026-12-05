@@ -59,6 +59,7 @@ const PLAN = { 1: { 1: "A", 6: "C" }, 2: { 1: "A", 3: "B", 6: "C" }, 3: { 1: "A"
 const OVR = { "2026-12-07": null, "2026-12-11": "A" };
 const NAMES = { A: "Haut du corps", B: "Bas du corps", C: "Full body + cardio", D: "Cardio & mobilité", T: "Séance 0 : tests" };
 const JOURS = ["dim.", "lun.", "mar.", "mer.", "jeu.", "ven.", "sam."];
+const MOIS = ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."];
 const LETTRES = ["D", "L", "M", "M", "J", "V", "S"];
 const planFor = d => { const k = dd(d, START); if (k < 0) return null; if (k === 0) return "T"; const y = ymd(d); if (y in OVR) return OVR[y]; return PLAN[phaseOf(d)][d.getDay()] || null; };
 const slot = d => { const g = d.getDay(); return g === 6 ? "8h30" : g === 0 ? "9h30" : (g === 4 || g === 5) ? "18h" : "6h15"; };
@@ -83,81 +84,77 @@ function stats(S) {
 }
 
 // ---------- Dessin ----------
-const W = "#ffffff", MUT = new Color("#ffffff", 0.62), GREEN = new Color("#8fcf86"), PINK = new Color("#ff8fc0"), ORANGE = new Color("#ff7a1f");
-function base() {
+const W = "#ffffff", SOFT = new Color("#ffffff", 0.85), SHADOW = new Color("#7a2a00", 0.35);
+const HAB = [["esc", "Escaliers"], ["pause", "Debout chaque heure"], ["marche", "Marche digestive"], ["pas", "7 000 pas"], ["prot", "Protéines"], ["lit", "Au lit 22h30"]];
+async function auraImg(kind) {
+  const fm = FileManager.local(), f = fm.joinPath(fm.cacheDirectory(), "body-aura-" + kind + "-v2.jpg");
+  if (fm.fileExists(f)) return fm.readImage(f);
+  try { const img = await new Request("https://marineongoing.github.io/body/aura-orange-" + kind + ".jpg?v=2").loadImage(); fm.writeImage(f, img); return img; } catch (e) { return null; }
+}
+async function base(kind) {
   const w = new ListWidget();
-  const g = new LinearGradient();
-  g.colors = [new Color("#1a0f14"), new Color("#3a1a2a"), new Color("#7a3a3a")];
-  g.locations = [0, 0.55, 1];
-  g.startPoint = new Point(0, 0); g.endPoint = new Point(1, 1);
-  w.backgroundGradient = g;
+  const img = await auraImg(kind);
+  if (img) w.backgroundImage = img; else w.backgroundColor = new Color("#ff7a2a");
   w.url = APP_URL;
   w.refreshAfterDate = new Date(Date.now() + 30 * 60 * 1000);
   return w;
 }
-function txt(st, s, size, color, light) {
+function txt(st, s, size, color, weight) {
   const t = st.addText(s);
-  t.font = light ? Font.lightSystemFont(size) : Font.mediumSystemFont(size);
+  t.font = weight === "light" ? Font.lightSystemFont(size) : weight === "bold" ? Font.semiboldSystemFont(size) : Font.mediumSystemFont(size);
   t.textColor = color instanceof Color ? color : new Color(color || W);
+  t.shadowColor = SHADOW; t.shadowRadius = 2; t.shadowOffset = new Point(0, 1);
   t.lineLimit = 1; t.minimumScaleFactor = 0.7;
   return t;
 }
-function dot(st, color, size) {
-  const d = st.addStack(); d.size = new Size(size, size); d.cornerRadius = size / 2; d.backgroundColor = color; return d;
+function check(st, on) {
+  const c = st.addStack(); c.size = new Size(12, 12); c.cornerRadius = 6;
+  if (on) c.backgroundColor = Color.white(); else { c.borderColor = new Color("#ffffff", 0.9); c.borderWidth = 1.5; }
+  return c;
 }
-function figure(st, label, value, color) {
-  const c = st.addStack(); c.layoutVertically();
-  const h = c.addStack(); h.centerAlignContent(); dot(h, color, 6); h.addSpacer(4); txt(h, label, 10, MUT);
-  txt(c, value, 20, W, true);
-}
-function nextLine(st, s) {
-  if (!s.next) { txt(st, "Pas de séance prévue cette semaine", 11, MUT); return; }
-  const n = s.next, when = dd(n.d, new Date()) === 0 ? "aujourd’hui" : dd(n.d, new Date()) === 1 ? "demain" : JOURS[n.d.getDay()] + " " + n.d.getDate();
-  txt(st, "Prochaine : " + NAMES[n.k] + " · " + when + " " + slot(n.d), 11, W);
-}
-
-function medium(s) {
-  const w = base(); w.setPadding(14, 16, 14, 16);
+function header(w, s) {
   const top = w.addStack(); top.centerAlignContent();
-  txt(top, "Body", 13, W); top.addSpacer(); txt(top, "Phase " + s.phase + " · " + PHASES[s.phase - 1], 11, MUT);
+  txt(top, "Body", 15, W, "bold"); top.addSpacer();
+  txt(top, "Phase " + s.phase + " · " + PHASES[s.phase - 1], 12, SOFT);
+}
+function nextLine(w, s, small) {
+  if (!s.next) { txt(w, "Pas de séance programmée", 12, SOFT); return; }
+  const n = s.next, diff = dd(n.d, new Date());
+  const when = diff === 0 ? "aujourd’hui" : diff === 1 ? "demain" : JOURS[n.d.getDay()] + " " + n.d.getDate() + " " + MOIS[n.d.getMonth()];
+  if (small) { txt(w, "Prochaine séance", 10, SOFT); txt(w, NAMES[n.k], 13, W, "bold"); txt(w, when + " · " + slot(n.d), 11, SOFT); return; }
+  txt(w, "Prochaine séance programmée", 10, SOFT);
+  txt(w, NAMES[n.k] + " · " + when + " · " + slot(n.d), 13, W, "bold");
+}
+async function medium(s, today) {
+  const w = await base("medium"); w.setPadding(14, 16, 14, 16);
+  header(w, s);
   w.addSpacer(10);
-  const row = w.addStack();
-  s.week.forEach((x, i) => {
-    const c = row.addStack(); c.layoutVertically(); c.centerAlignContent();
-    const l = c.addStack(); l.addSpacer(); txt(l, LETTRES[x.d.getDay()], 11, x.today ? W : MUT); l.addSpacer();
-    c.addSpacer(4);
-    const ds = c.addStack(); ds.addSpacer(); ds.spacing = 2;
-    if (x.cal) dot(ds, GREEN, 6); if (x.yo) dot(ds, PINK, 6); if (x.car) dot(ds, ORANGE, 6);
-    if (!x.cal && !x.yo && !x.car) dot(ds, x.plan ? new Color("#ffffff", 0.45) : new Color("#ffffff", 0.12), 6);
-    ds.addSpacer();
-    if (i < 6) row.addSpacer();
+  const h = today || {};
+  const grid = w.addStack(); grid.layoutHorizontally();
+  [HAB.slice(0, 3), HAB.slice(3)].forEach((col, ci) => {
+    const c = grid.addStack(); c.layoutVertically(); c.spacing = 5;
+    col.forEach(([k, n]) => { const r = c.addStack(); r.centerAlignContent(); check(r, !!h[k]); r.addSpacer(6); txt(r, n, 12, W); });
+    if (ci === 0) grid.addSpacer();
   });
-  w.addSpacer(12);
-  const figs = w.addStack();
-  figure(figs, "Muscu", s.muscu + "/" + s.target, GREEN); figs.addSpacer();
-  figure(figs, "Yoga", s.yoga + "/7", PINK); figs.addSpacer();
-  figure(figs, "Cardio", s.cardio + "/" + s.ctarget, ORANGE); figs.addSpacer();
-  figure(figs, "Série yoga", s.streak + " j", PINK);
+  grid.addSpacer();
   w.addSpacer();
   nextLine(w, s);
   return w;
 }
-function small(s) {
-  const w = base(); w.setPadding(14, 14, 14, 14);
-  txt(w, "Body", 12, MUT);
+async function small(s, today) {
+  const w = await base("small"); w.setPadding(12, 12, 12, 12);
+  txt(w, "Body", 14, W, "bold");
+  txt(w, "Phase " + s.phase + " · " + PHASES[s.phase - 1], 10, SOFT);
   w.addSpacer(6);
-  const h = w.addStack(); h.bottomAlignContent();
-  txt(h, String(s.muscu), 34, W, true); txt(h, " / " + s.target, 14, MUT, true);
-  txt(w, "séances muscu", 10, MUT);
-  w.addSpacer(6);
-  const r = w.addStack(); r.centerAlignContent(); dot(r, PINK, 6); r.addSpacer(4); txt(r, "yoga " + s.yoga + "/7 · série " + s.streak + " j", 10, W);
+  const done = HAB.filter(([k]) => (today || {})[k]).length;
+  const r = w.addStack(); r.bottomAlignContent(); txt(r, String(done), 26, W, "light"); txt(r, " / " + HAB.length + " habitudes", 11, SOFT);
   w.addSpacer();
-  if (s.next) { txt(w, NAMES[s.next.k], 11, W); txt(w, (dd(s.next.d, new Date()) === 0 ? "aujourd’hui " : JOURS[s.next.d.getDay()] + " ") + slot(s.next.d), 10, MUT); }
+  nextLine(w, s, true);
   return w;
 }
-function message(m) {
-  const w = base(); w.setPadding(14, 16, 14, 16);
-  txt(w, "Body", 13, W); w.addSpacer(6); const t = w.addText(m); t.font = Font.systemFont(11); t.textColor = MUT;
+async function message(m) {
+  const w = await base("medium"); w.setPadding(14, 16, 14, 16);
+  txt(w, "Body", 15, W, "bold"); w.addSpacer(6); const t = w.addText(m); t.font = Font.systemFont(12); t.textColor = W;
   return w;
 }
 
@@ -165,13 +162,13 @@ function message(m) {
 let widget;
 try {
   const tk = await token();
-  if (!tk) widget = message("Ouvre Scriptable et lance « Body widget » pour te connecter.");
+  if (!tk) widget = await message("Ouvre Scriptable et lance « Body widget » pour te connecter.");
   else {
-    const s = stats(await loadData(tk));
-    widget = config.widgetFamily === "small" ? small(s) : medium(s);
+    const data = await loadData(tk), s = stats(data), today = (data.habits || {})[ymd(new Date())];
+    widget = config.widgetFamily === "small" ? await small(s, today) : await medium(s, today);
   }
 } catch (e) {
-  widget = message("Erreur : " + (e && e.message ? e.message : e));
+  widget = await message("Erreur : " + (e && e.message ? e.message : e));
   if (config.runsInApp) { const al = new Alert(); al.title = "Body widget"; al.message = "Erreur : " + (e && e.message ? e.message : e); al.addAction("OK"); await al.presentAlert(); }
 }
 if (config.runsInWidget) Script.setWidget(widget);

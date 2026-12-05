@@ -90,6 +90,6 @@ Life ne doit presque rien demander à remplir : elle va chercher les infos et vi
 
 - Le raccourci iPhone « Life » envoie pas, sommeil et règles (Clue via Apple Santé) à `vie_import`.
 - Les réglages de la page de lancement sont propres à chaque appareil (localStorage `mog-launcher`).
-- Body : bouton soleil / lune à droite du lotus (profil) pour passer du mode clair (fond `bg.jpg`) au mode sombre (fond `bg-dark.jpg`, classe `html.dark`) ; choix gardé sur l'appareil (localStorage `body-theme`).
+- Body : bouton soleil / lune à gauche du lotus (profil) pour passer du mode clair (fond `bg.jpg`) au mode sombre (fond `bg-dark.jpg`, classe `html.dark`) ; choix gardé sur l'appareil (localStorage `body-theme`).
 - Life, page Réglages > Personnalisation : les choix sont gardés dans `vie_prefs.theme` et appliqués par `applyTheme()`. La photo de fond choisie reste sur l'appareil (localStorage `vie2-bg`). Les couleurs des émotions ci-dessus sont les valeurs d'origine.
 - Idées en attente : widget iPhone avec Scriptable, migrer Work sur Supabase, importer les séances de sport depuis Forme.

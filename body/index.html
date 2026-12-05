@@ -745,7 +745,7 @@ function rSem(){
 }
 
 function rSkills(){
-  $('#v-skills').innerHTML=`<h2 class="sec">Tes 4 skills</h2><p class="lead">Chaque skill a 5 niveaux. La séance du jour utilise ton niveau actuel. Passe au suivant quand tu tiens le critère deux séances de suite.</p><div class="skg">${Object.keys(LV).map(k=>{const lv=S.levels[k];return `<div class="panel sk"><div class="top2"><h2>${LV[k].t}</h2><div class="stp"><button data-a="lv" data-k="${k}" data-n="-1" aria-label="Niveau précédent">−</button><button data-a="lv" data-k="${k}" data-n="1" aria-label="Niveau suivant">+</button></div></div><ol class="lad">${LV[k].L.map((L,i)=>`<li class="${i+1===lv?'cur':i+1<lv?'done':''}"><span class="n">${i+1}</span><div><b>${L.n}${demo(L.n)}</b><span>${L.d}</span><br><span>Critère pour passer : ${L.k}</span></div></li>`).join('')}</ol></div>`}).join('')}</div>`;
+  $('#v-skills').innerHTML=`<h2 class="sec">Tes 4 skills</h2><div class="skg">${Object.keys(LV).map(k=>{const lv=S.levels[k];return `<div class="panel sk"><div class="top2"><h2>${LV[k].t}</h2><div class="stp"><button data-a="lv" data-k="${k}" data-n="-1" aria-label="Niveau précédent">−</button><button data-a="lv" data-k="${k}" data-n="1" aria-label="Niveau suivant">+</button></div></div><ol class="lad">${LV[k].L.map((L,i)=>`<li class="${i+1===lv?'cur':i+1<lv?'done':''}"><span class="n">${i+1}</span><div><b>${L.n}${demo(L.n)}</b><span>${L.d}</span><br><span>Critère pour passer : ${L.k}</span></div></li>`).join('')}</ol></div>`}).join('')}</div>`;
 }
 
 const FIG={

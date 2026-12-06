@@ -1022,8 +1022,10 @@ function navHTML(cur){return NAV.map(([id,l,i])=>`<button data-view="${id}" aria
 /* ============ Cache, enregistrement, chargement ============ */
 const CACHE="vie2-cache";
 let storeWarned=false;function storeWarn(){if(storeWarned)return;storeWarned=true;try{toast("Mémoire de l'appareil pleine : la copie de secours n'a pas pu être enregistrée.")}catch(e){}}
-function cacheSave(){try{localStorage.setItem(CACHE,JSON.stringify({days:S.days,items:S.items,prefs:S.prefs,dead:S.dead||[],sc:S.studyCerts||[]}))}catch(e){storeWarn()}}
-function cacheLoad(){try{const c=JSON.parse(localStorage.getItem(CACHE)||"{}");S.days=c.days||{};S.items=c.items||{};S.prefs=c.prefs||{};S.dead=c.dead||[];S.studyCerts=c.sc||[]}catch(e){}}
+function cacheSave(){try{localStorage.setItem(CACHE,JSON.stringify({days:S.days,items:S.items,prefs:S.prefs,dead:S.dead||[],sc:S.studyCerts||[],bl:S.bodyLogs||[]}))}catch(e){storeWarn()}}
+function cacheLoad(){try{const c=JSON.parse(localStorage.getItem(CACHE)||"{}");S.days=c.days||{};S.items=c.items||{};S.prefs=c.prefs||{};S.dead=c.dead||[];S.studyCerts=c.sc||[];S.bodyLogs=Array.isArray(c.bl)?c.bl:[]}catch(e){}}
+/* Séances du carnet Body (data.logs de cali_state) réduites à l'utile : jour, séance (A, B, C, D, T, R = récup active), minutes */
+function bodyLogsOf(data){const L=data&&Array.isArray(data.logs)?data.logs:[];return L.filter(l=>l&&typeof l.date==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(l.date)).map(l=>({date:l.date,key:String(l.key||""),min:Math.max(0,Math.round(+l.min||0))}))}
 let statusT=null;function setStatus(t){const el=$("#status");if(el)el.textContent=t;S.status=t}
 /* File d'envoi gardée sur l'appareil (comme l'outbox de Study) : d = patchs de jours, i = fiches, x = suppressions, p = préférences à renvoyer.
    Une modification n'en sort qu'une fois l'envoi confirmé par Supabase, même si l'app est fermée entre-temps. */
@@ -1056,14 +1058,21 @@ async function delItem(id){delete S.items[id];S.dead=[...(S.dead||[]).filter(x=>
   if(error){toast("Suppression impossible pour le moment.");clearTimeout(qTimer);qTimer=setTimeout(flushQueue,8000)}else{OB.x=OB.x.filter(x=>x!==id);obSave()}}
 let prefTimer=null;
 function savePrefs(obj){S.prefs={...S.prefs,...obj};OB.p=(OB.p||0)+1;obSave();cacheSave();clearTimeout(prefTimer);prefTimer=setTimeout(flushQueue,400)}
+/* Lit une table par paquets de 1000 lignes */
+async function readAll(t,cols){const out=[];for(let from=0;;from+=1000){const {data,error}=await sb.from(t).select(cols).range(from,from+999);if(error)throw error;out.push(...(data||[]));if(!data||data.length<1000)break}return out}
+/* Lecture seule d'une autre app (Study, Body) : une erreur ne bloque jamais Life (undefined = rien de lu, on garde la copie locale) */
+async function readOther(f){try{return await f()}catch(e){return undefined}}
 async function loadAll(){
-  const days={};let from=0;
-  for(;;){const {data,error}=await sb.from("vie_days").select("day,data").range(from,from+999);if(error)throw error;for(const r of data)days[r.day]=r.data||{};if(data.length<1000)break;from+=1000}
-  const its={};from=0;
-  for(;;){const {data,error}=await sb.from("vie_items").select("id,data").range(from,from+999);if(error)throw error;for(const r of data)its[r.id]=r.data;if(data.length<1000)break;from+=1000}
-  const {data:pr,error:pe}=await sb.from("vie_prefs").select("data").maybeSingle();if(pe)throw pe;
-  /* Certificats suivis dans Study (table docs, en lecture seule) : Career les affiche sans double saisie */
-  try{const {data:sc}=await sb.from("docs").select("data").eq("id","certs").maybeSingle();if(sc&&sc.data&&Array.isArray(sc.data.items))S.studyCerts=sc.data.items}catch(e){}
+  /* Les lectures partent toutes en même temps */
+  const [dr,ir,prr,sc,bd]=await Promise.all([readAll("vie_days","day,data"),readAll("vie_items","id,data"),sb.from("vie_prefs").select("data").maybeSingle(),
+    /* Certificats suivis dans Study (table docs, en lecture seule) : Career les affiche sans double saisie */
+    readOther(async()=>{const {data,error}=await sb.from("docs").select("data").eq("id","certs").maybeSingle();return error?undefined:data}),
+    /* Carnet de Body (table cali_state, en lecture seule) : ses séances comptent dans le sport de Health et les habitudes */
+    readOther(async()=>{const {data,error}=await sb.from("cali_state").select("data").eq("user_id",S.uid).maybeSingle();return error?undefined:(data||null)})]);
+  const {data:pr,error:pe}=prr;if(pe)throw pe;
+  const days={},its={};for(const r of dr)days[r.day]=r.data||{};for(const r of ir)its[r.id]=r.data;
+  if(sc&&sc.data&&Array.isArray(sc.data.items))S.studyCerts=sc.data.items;
+  if(bd!==undefined)S.bodyLogs=bodyLogsOf(bd&&bd.data);
   /* Ce qui attend encore d'être envoyé passe par-dessus le serveur (lu après les requêtes : rien de récent n'est oublié) */
   for(const [d,p] of Object.entries(queue))days[d]={...(days[d]||{}),...p};
   /* Ne jamais perdre ce qui est sur l'appareil : tout ce qui manque dans Supabase est gardé puis renvoyé */
@@ -1084,6 +1093,7 @@ async function loadAll(){
   migrateRav();cacheSave();render(true);
   const fail=await flushQueue();
   if(pushItems.length||Object.keys(pushDays).length)toast(fail?"Certaines données de cet appareil n'ont pas encore pu être sauvegardées : nouvel essai au prochain chargement.":"Les données gardées sur cet appareil ont été sauvegardées.");
+  if(!fail)S.syncAt=Date.now();
   setStatus(fail?"Sauvegarde incomplète":"Synchronisé");
 }
 
@@ -1114,7 +1124,12 @@ function cycleAt(ref){
   let ph=isFlow(D(ref).flow)||day<=pl?"regles":day>cl+7?null:Math.abs(day-ovu)<=1?"ovu":day<ovu?"folli":"lut";
   return {known:true,last,day,phase:ph,next:addDays(last,cl),cl,pl,iud,unsure};
 }
-const sportMin=d=>sum((D(d).sport||[]).map(s=>s.min));
+/* Sport d'un jour : séances saisies dans Life + séances du carnet Body ce jour-là (lues, jamais écrites dans vie_days ;
+   pas de doublon avec une séance du même type déjà saisie à la main) */
+const BODYTYPE=k=>k==="R"?"Yoga":k==="D"?"Cardio":"Muscu";
+function bodySport(d){const own=new Set((D(d).sport||[]).map(s=>s&&s.type));return (S.bodyLogs||[]).filter(l=>l.date===d&&!own.has(BODYTYPE(l.key))).map(l=>({type:BODYTYPE(l.key),min:l.min,body:true}))}
+const sportOf=d=>[...(D(d).sport||[]),...bodySport(d)];
+const sportMin=d=>sum(sportOf(d).map(s=>+s.min||0));
 /* Montant d'une ligne récurrente pour un mois : montant propre au mois, sinon montant habituel dans la période */
 function amtFor(x,m){if(x.months&&x.months[m]!=null)return +x.months[m];if((x.from&&m<x.from)||(x.to&&m>x.to))return 0;return +x.amount||0}
 function savingsAt(m){const sv=P().savings||{},ks=Object.keys(sv).filter(k=>k<=m).sort();return ks.length?{m:ks[ks.length-1],...sv[ks[ks.length-1]]}:null}
@@ -1351,7 +1366,7 @@ function panelHTML(){
 function openPanel(k){S.panel=k;S.sheet=null;$("#sheet").innerHTML=panelHTML();if(!$("#sheet").open)$("#sheet").showModal()}
 async function askClaude(q){
   const t=today(),p=P(),days=lastDays(7);
-  const lines=days.map(d=>{const x=D(d);return `${d} : émotions ${moodNames(d)||"non notées"}, eau ${x.water??"-"}, pas ${x.steps??"-"}, sommeil ${x.sleep??"-"} h, sport ${(x.sport||[]).map(s=>s.type+" "+s.min+" min").join(", ")||"aucun"}${x.note?", note : "+x.note:""}`}).join("\n");
+  const lines=days.map(d=>{const x=D(d);return `${d} : émotions ${moodNames(d)||"non notées"}, eau ${x.water??"-"}, pas ${x.steps??"-"}, sommeil ${x.sleep??"-"} h, sport ${sportOf(d).map(s=>s.type+" "+s.min+" min").join(", ")||"aucun"}${x.note?", note : "+x.note:""}`}).join("\n");
   const mm=money(monthOf(t));
   S.ask={q,a:null};openPanel("ask");
   const prompt=`Tu es l'assistante personnelle bienveillante de ${p.name||"une jeune femme"}. Profil : ${p.profile}\nSes 7 derniers jours :\n${lines}\nFinances du mois : revenus ${eur(mm.I)}, fixes ${eur(mm.F)}, variables ${eur(mm.V)}, reste à vivre ${eur(mm.left)}.\nTâches du jour : ${todayTasks().map(k=>k.text).join(" ; ")||"aucune"}\nObjectifs : ${items("goal").map(g=>g.title).join(" ; ")||"aucun"}\n\nSa question : ${q}\n\nRéponds en français, en la tutoyant, en 120 mots maximum, de façon concrète et en t'appuyant sur ses données quand c'est utile. Pas de diagnostic médical, pas de titres, pas de listes à puces.`;
@@ -1362,7 +1377,7 @@ function askBar(){return `<div class="askbar"><button class="sq" data-act="panel
 
 async function dayRecosClaude(){
   const t=today(),p=P(),days=lastDays(7,addDays(t,-1));
-  const lines=days.map(d=>{const x=D(d);return `${fmtLong(d)} : émotions ${moodNames(d)||"non notées"}${(x.tags||[]).length?" ("+x.tags.join(", ")+")":""}, eau ${x.water??"-"} verres, pas ${x.steps??"-"}, sommeil ${x.sleep??"-"} h, sport ${(x.sport||[]).map(s=>s.type+" "+s.min+" min").join(", ")||"aucun"}${x.note?", note : "+x.note:""}`}).join("\n");
+  const lines=days.map(d=>{const x=D(d);return `${fmtLong(d)} : émotions ${moodNames(d)||"non notées"}${(x.tags||[]).length?" ("+x.tags.join(", ")+")":""}, eau ${x.water??"-"} verres, pas ${x.steps??"-"}, sommeil ${x.sleep??"-"} h, sport ${sportOf(d).map(s=>s.type+" "+s.min+" min").join(", ")||"aucun"}${x.note?", note : "+x.note:""}`}).join("\n");
   const mm=money(monthOf(t)),tasks=todayTasks().map(k=>k.text).join(" ; ")||"aucune";
   const goals=items("goal").map(g=>g.title+(g.deadline?" (échéance "+g.deadline+")":"")).join(" ; ")||"aucun";
   const prompt=`Tu es la coach bienveillante de ${p.name||"une jeune femme"}. Profil : ${p.profile}\nObjectifs perso : eau ${p.water} verres, ${p.steps} pas, ${p.sleep} h de sommeil, ${p.sportWeek} min de sport par semaine.\n\nSes 7 derniers jours :\n${lines}\n\nFinances du mois : revenus ${eur(mm.I)}, fixes ${eur(mm.F)}, variables ${eur(mm.V)}, reste à vivre ${eur(mm.left)}.\nTâches du jour : ${tasks}\nObjectifs : ${goals}\nAujourd'hui : ${fmtLong(t)}.\n\nDonne 3 recommandations concrètes pour sa journée d'aujourd'hui, en t'appuyant sur ce qu'elle a vécu les jours précédents. Une phrase ou deux chacune, en français, en la tutoyant, sans diagnostic médical. Format : {"recos":["...","...","..."]}`;
@@ -1401,7 +1416,8 @@ function waterCard(d){
 }
 function sportCard(d){
   const p=P(),t=today(),x=D(d),days7=lastDays(7,d),wkMin=sum(days7.map(sportMin)),dayMin=sportMin(d);
-  const sess=(x.sport||[]).map((s,i)=>`<span class="sp-it"><span>${esc(s.type)} <small>${s.min} min${s.int?", "+esc(s.int.toLowerCase()):""}</small></span><button class="ib sm bare" data-act="delsport" data-i="${i}" aria-label="Supprimer la séance ${esc(s.type)}">${ICO.trash}</button></span>`).join("");
+  const sess=(x.sport||[]).map((s,i)=>`<span class="sp-it"><span>${esc(s.type)} <small>${s.min} min${s.int?", "+esc(s.int.toLowerCase()):""}</small></span><button class="ib sm bare" data-act="delsport" data-i="${i}" aria-label="Supprimer la séance ${esc(s.type)}">${ICO.trash}</button></span>`).join("")
+    +bodySport(d).map(s=>`<span class="sp-it"><span>${esc(s.type)} <small>${s.min} min, séance Body</small></span></span>`).join("");
   return `<section class="card"><h2>Sport <small>${wkMin} / ${p.sportWeek} min sur 7 jours</small></h2>
     <div class="counter"><span><span class="dotnum" style="font-size:40px">${dayMin}</span><span class="muted"> min ${d===t?"aujourd'hui":"ce jour-là"}</span></span><button class="ib${S.sportAdd?"":" dark"}" data-act="sportadd" aria-pressed="${!!S.sportAdd}" aria-label="${S.sportAdd?"Fermer":"Ajouter une séance"}">${S.sportAdd?ICO.minus:ICO.plus}</button></div>
     <div class="bar" style="--c:#FF8C9E"><i style="width:${Math.min(100,wkMin/p.sportWeek*100)}%"></i></div>
@@ -1589,7 +1605,7 @@ async function careerClaude(){
 /* ============ Habits ============ */
 /* Une habitude est soit cochée à la main (liste `habits` du jour), soit reliée à une donnée de l'app et cochée toute seule */
 const HMANUAL="Moi, à la main",HWEEK="Moi, plusieurs jours par semaine";
-const HLINKS={"Sommeil":"sleep","Pas":"steps","Eau":"water","Journal":"journal","Sport":"sport","Aucune dépense":"nospend"};
+const HLINKS={"Sommeil":"sleep","Pas":"steps","Eau":"water","Journal":"journal","Sport":"sport","Séance Body":"body","Aucune dépense":"nospend"};
 const HPRESETS=[
   {name:"Dormir 8 h",link:"Sommeil",target:8},
   {name:"Marcher 10 000 pas",link:"Pas",target:10000},
@@ -1598,7 +1614,7 @@ const HPRESETS=[
   {name:"Sport",link:HWEEK,target:4},
   {name:"Boire assez d'eau",link:"Eau"}];
 const habits=()=>items("habit").sort((a,b)=>(a.from||"").localeCompare(b.from||"")||String(a.name).localeCompare(String(b.name)));
-const weekSport=d=>{const m=mondayOf(d);return sum(Array.from({length:7},(_,i)=>(D(addDays(m,i)).sport||[]).length))};
+const weekSport=d=>{const m=mondayOf(d);return sum(Array.from({length:7},(_,i)=>sportOf(addDays(m,i)).length))};
 function habitState(h,d){
   const x=D(d),p=P(),k=HLINKS[h.link],g=+h.target>0?+h.target:null,fr=n=>(+n||0).toLocaleString("fr-FR");
   if(k==="sleep"){const o=g||p.sleep;return {auto:true,done:(x.sleep||0)>=o,info:`${x.sleep!=null?num(x.sleep,2):"–"} / ${num(o,2)} h de sommeil`}}
@@ -1606,6 +1622,7 @@ function habitState(h,d){
   if(k==="water"){const o=g||p.water;return {auto:true,done:(x.water||0)>=o,info:`${x.water||0} / ${o} verres`}}
   if(k==="journal"){const pg=!!(x.journal||"").trim(),idn=items("idea").filter(i=>i.date===d).length,ok=pg||idn>0;return {auto:true,done:ok,info:pg?"page du journal écrite":idn?`${idn} idée${idn>1?"s":""} notée${idn>1?"s":""} dans le journal`:"journal pas encore écrit"}}
   if(k==="sport"){const o=g||4,n=weekSport(d);return {auto:true,done:n>=o,info:`${n} / ${o} séance${o>1?"s":""} cette semaine`}}
+  if(k==="body"){const n=(S.bodyLogs||[]).filter(l=>l.date===d).length;return {auto:true,done:n>0,info:n?`séance Body faite`:"pas encore de séance Body"}}
   if(k==="nospend"){const n=items("exp").filter(e=>e.date===d).length;return {auto:true,done:n===0,info:n?`${n} dépense${n>1?"s":""} notée${n>1?"s":""}`:"aucune dépense notée"}}
   const ck=(x.habits||[]).includes(h.id);
   /* À cocher à la main, tant de jours par semaine (lundi à dimanche) : une fois le compte atteint, c'est fait pour toute la semaine */
@@ -1959,7 +1976,8 @@ async function boot(){
   try{await loadAll()}catch(e){setStatus("Hors connexion : données de cet appareil")}
   sb.channel("vie-"+S.uid).on("postgres_changes",{event:"*",schema:"public",table:"vie_days",filter:"user_id=eq."+S.uid},p=>{
     if(p.new&&p.new.day){S.days[p.new.day]={...(p.new.data||{}),...(queue[p.new.day]||{})};cacheSave();render(true)}}).subscribe();
-  document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"){if(S.opened!==today()){S.opened=S.day=today();render()}loadAll().catch(()=>{})}else flushQueue()});
+  /* Retour sur l'app : on envoie d'abord ce qui attend, puis on ne recharge tout que si la dernière synchro réussie a plus d'une minute */
+  document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"){if(S.opened!==today()){S.opened=S.day=today();render()}flushQueue().catch(()=>{}).then(()=>{if(Date.now()-(S.syncAt||0)>60000)return loadAll()}).catch(()=>{})}else flushQueue()});
   window.addEventListener("online",()=>{flushQueue();loadAll().catch(()=>{})});
 }
 async function initAuth(){

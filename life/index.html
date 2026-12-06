@@ -1020,44 +1020,68 @@ function navHTML(cur){return NAV.map(([id,l,i])=>`<button data-view="${id}" aria
 
 /* ============ Cache, enregistrement, chargement ============ */
 const CACHE="vie2-cache";
-function cacheSave(){try{localStorage.setItem(CACHE,JSON.stringify({days:S.days,items:S.items,prefs:S.prefs,dead:S.dead||[],sc:S.studyCerts||[]}))}catch(e){}}
+let storeWarned=false;function storeWarn(){if(storeWarned)return;storeWarned=true;try{toast("Mémoire de l'appareil pleine : la copie de secours n'a pas pu être enregistrée.")}catch(e){}}
+function cacheSave(){try{localStorage.setItem(CACHE,JSON.stringify({days:S.days,items:S.items,prefs:S.prefs,dead:S.dead||[],sc:S.studyCerts||[]}))}catch(e){storeWarn()}}
 function cacheLoad(){try{const c=JSON.parse(localStorage.getItem(CACHE)||"{}");S.days=c.days||{};S.items=c.items||{};S.prefs=c.prefs||{};S.dead=c.dead||[];S.studyCerts=c.sc||[]}catch(e){}}
 let statusT=null;function setStatus(t){const el=$("#status");if(el)el.textContent=t;S.status=t}
-const queue={};let qTimer=null;
-function patch(day,obj){S.days[day]={...D(day),...obj};queue[day]={...(queue[day]||{}),...obj};cacheSave();setStatus("Enregistrement…");clearTimeout(qTimer);qTimer=setTimeout(flushQueue,600)}
-async function flushQueue(){
-  let fail=false;
-  for(const d of Object.keys(queue)){const p=queue[d];delete queue[d];const {error}=await sb.rpc("vie_save",{p_day:d,p_patch:p});if(error){fail=true;queue[d]={...p,...(queue[d]||{})}}}
-  if(fail){setStatus("Hors connexion");clearTimeout(qTimer);qTimer=setTimeout(flushQueue,8000)}else setStatus("Enregistré");
+/* File d'envoi gardée sur l'appareil (comme l'outbox de Study) : d = patchs de jours, i = fiches, x = suppressions, p = préférences à renvoyer.
+   Une modification n'en sort qu'une fois l'envoi confirmé par Supabase, même si l'app est fermée entre-temps. */
+const OBK="vie2-outbox";
+const OB=(()=>{try{const o=JSON.parse(localStorage.getItem(OBK)||"{}")||{};return {v:o.v||0,u:o.u||null,d:o.d&&typeof o.d==="object"?o.d:{},i:o.i&&typeof o.i==="object"?o.i:{},x:Array.isArray(o.x)?o.x:[],p:+o.p||0}}catch(e){return {v:0,u:null,d:{},i:{},x:[],p:0}}})();
+function obSave(){try{localStorage.setItem(OBK,JSON.stringify(OB))}catch(e){storeWarn()}}
+const queue=OB.d;let qTimer=null;
+function patch(day,obj){S.days[day]={...D(day),...obj};queue[day]={...(queue[day]||{}),...obj};obSave();cacheSave();setStatus("Enregistrement…");clearTimeout(qTimer);qTimer=setTimeout(flushQueue,600)}
+let flushP=null,flushAgain=false;
+function flushQueue(){if(flushP){flushAgain=true;return flushP}
+  flushP=(async()=>{let fail=false;try{do{flushAgain=false;fail=await flushOnce()}while(flushAgain&&!fail)}catch(e){fail=true;setStatus("Hors connexion");clearTimeout(qTimer);qTimer=setTimeout(flushQueue,8000)}finally{flushP=null}return fail})();return flushP}
+async function flushOnce(){
+  if(!S.uid)return false;
+  let fail=false,did=false;
+  for(const d of Object.keys(queue)){const p=queue[d];did=true;const {error}=await sb.rpc("vie_save",{p_day:d,p_patch:p});if(error){fail=true;continue}
+    const cur=queue[d];if(cur===p)delete queue[d];else if(cur){const rest={};for(const k of Object.keys(cur))if(!(k in p)||cur[k]!==p[k])rest[k]=cur[k];if(Object.keys(rest).length)queue[d]=rest;else delete queue[d]}obSave()}
+  const ids=Object.keys(OB.i).filter(id=>OB.i[id]&&OB.i[id].kind);for(const id of Object.keys(OB.i))if(!ids.includes(id))delete OB.i[id];
+  if(ids.length){did=true;const sent=ids.map(id=>OB.i[id]);const {error}=await sb.from("vie_items").upsert(ids.map((id,k)=>({user_id:S.uid,id,kind:sent[k].kind,data:sent[k],updated_at:new Date().toISOString()})));
+    if(error)fail=true;else{ids.forEach((id,k)=>{if(OB.i[id]===sent[k])delete OB.i[id]});obSave()}}
+  if(OB.x.length){did=true;const xs=[...OB.x];const {error}=await sb.from("vie_items").delete().eq("user_id",S.uid).in("id",xs);if(error)fail=true;else{OB.x=OB.x.filter(x=>!xs.includes(x));obSave()}}
+  if(OB.p){did=true;const st=OB.p;const {error}=await sb.from("vie_prefs").upsert({user_id:S.uid,data:S.prefs,updated_at:new Date().toISOString()});if(error)fail=true;else{if(OB.p===st)OB.p=0;obSave()}}
+  if(fail){setStatus("Hors connexion");clearTimeout(qTimer);qTimer=setTimeout(flushQueue,8000)}else if(did)setStatus("Enregistré");
+  return fail;
 }
-async function saveItem(id,data){S.items[id]=data;cacheSave();setStatus("Enregistrement…");
+async function saveItem(id,data){S.items[id]=data;if((S.dead||[]).includes(id))S.dead=S.dead.filter(x=>x!==id);OB.i[id]=data;OB.x=OB.x.filter(x=>x!==id);obSave();cacheSave();setStatus("Enregistrement…");
   const {error}=await sb.from("vie_items").upsert({user_id:S.uid,id,kind:data.kind,data,updated_at:new Date().toISOString()});
-  setStatus(error?"Non enregistré : vérifie ta connexion":"Enregistré");if(error)toast("Enregistrement impossible : as-tu lancé le script SQL ?")}
-async function delItem(id){delete S.items[id];S.dead=[...(S.dead||[]).filter(x=>x!==id),id].slice(-500);cacheSave();const {error}=await sb.from("vie_items").delete().eq("user_id",S.uid).eq("id",id);if(error)toast("Suppression impossible pour le moment.")}
+  if(!error&&OB.i[id]===data){delete OB.i[id];obSave()}
+  setStatus(error?"Non enregistré : vérifie ta connexion":"Enregistré");if(error){toast("Enregistrement impossible : as-tu lancé le script SQL ?");clearTimeout(qTimer);qTimer=setTimeout(flushQueue,8000)}}
+async function delItem(id){delete S.items[id];S.dead=[...(S.dead||[]).filter(x=>x!==id),id].slice(-500);delete OB.i[id];if(!OB.x.includes(id))OB.x.push(id);obSave();cacheSave();const {error}=await sb.from("vie_items").delete().eq("user_id",S.uid).eq("id",id);
+  if(error){toast("Suppression impossible pour le moment.");clearTimeout(qTimer);qTimer=setTimeout(flushQueue,8000)}else{OB.x=OB.x.filter(x=>x!==id);obSave()}}
 let prefTimer=null;
-function savePrefs(obj){S.prefs={...S.prefs,...obj};cacheSave();clearTimeout(prefTimer);
-  prefTimer=setTimeout(async()=>{const {error}=await sb.from("vie_prefs").upsert({user_id:S.uid,data:S.prefs,updated_at:new Date().toISOString()});setStatus(error?"Préférences non enregistrées":"Enregistré")},400)}
+function savePrefs(obj){S.prefs={...S.prefs,...obj};OB.p=(OB.p||0)+1;obSave();cacheSave();clearTimeout(prefTimer);prefTimer=setTimeout(flushQueue,400)}
 async function loadAll(){
   const days={};let from=0;
   for(;;){const {data,error}=await sb.from("vie_days").select("day,data").range(from,from+999);if(error)throw error;for(const r of data)days[r.day]=r.data||{};if(data.length<1000)break;from+=1000}
-  for(const [d,p] of Object.entries(queue))days[d]={...(days[d]||{}),...p};
   const its={};from=0;
   for(;;){const {data,error}=await sb.from("vie_items").select("id,data").range(from,from+999);if(error)throw error;for(const r of data)its[r.id]=r.data;if(data.length<1000)break;from+=1000}
   const {data:pr,error:pe}=await sb.from("vie_prefs").select("data").maybeSingle();if(pe)throw pe;
   /* Certificats suivis dans Study (table docs, en lecture seule) : Career les affiche sans double saisie */
   try{const {data:sc}=await sb.from("docs").select("data").eq("id","certs").maybeSingle();if(sc&&sc.data&&Array.isArray(sc.data.items))S.studyCerts=sc.data.items}catch(e){}
+  /* Ce qui attend encore d'être envoyé passe par-dessus le serveur (lu après les requêtes : rien de récent n'est oublié) */
+  for(const [d,p] of Object.entries(queue))days[d]={...(days[d]||{}),...p};
   /* Ne jamais perdre ce qui est sur l'appareil : tout ce qui manque dans Supabase est gardé puis renvoyé */
-  const dead=new Set(S.dead||[]),pushItems=[],pushDays={};
-  for(const [id,x] of Object.entries(S.items||{}))if(!its[id]&&!dead.has(id)&&x&&x.kind){its[id]=x;pushItems.push(id)}
+  const dead=new Set([...(S.dead||[]),...OB.x]),pushItems=[],pushDays={},legacy=!OB.v;
+  for(const id of Object.keys(its))if(dead.has(id)){delete its[id];if(!OB.x.includes(id))OB.x.push(id)}
+  for(const [id,x] of Object.entries(OB.i))if(!dead.has(id)&&x&&x.kind)its[id]=x;
+  /* Fiche locale absente du serveur : renvoyée seulement si elle n'y est jamais arrivée (avant cette version, on ne pouvait pas le savoir : on la renvoie) ;
+     sinon, c'est qu'un autre appareil l'a supprimée */
+  if(legacy)for(const [id,x] of Object.entries(S.items||{}))if(!its[id]&&!dead.has(id)&&x&&x.kind){its[id]=x;pushItems.push(id)}
   for(const [d,x] of Object.entries(S.days||{})){if(!x||typeof x!=="object")continue;const r=days[d]||{},miss={};for(const k of Object.keys(x))if(!(k in r)&&x[k]!=null)miss[k]=x[k];if(Object.keys(miss).length){days[d]={...r,...miss};pushDays[d]=miss}}
   const localPrefs=S.prefs&&Object.keys(S.prefs).length?S.prefs:null;
   S.days=days;S.items=its;
-  if(pr&&pr.data)S.prefs={...(localPrefs||{}),...pr.data};
+  if(pr&&pr.data)S.prefs=OB.p&&localPrefs?{...pr.data,...localPrefs}:{...(localPrefs||{}),...pr.data};
+  else if(localPrefs)OB.p=OB.p||1;
+  for(const id of pushItems)OB.i[id]=its[id];
+  for(const [d,p] of Object.entries(pushDays))queue[d]={...p,...(queue[d]||{})};
+  OB.v=1;OB.u=S.uid;obSave();
   migrateRav();cacheSave();render(true);
-  let fail=false;
-  if(pushItems.length){const rows=pushItems.map(id=>({user_id:S.uid,id,kind:its[id].kind,data:its[id],updated_at:new Date().toISOString()}));const {error}=await sb.from("vie_items").upsert(rows);if(error)fail=true}
-  for(const [d,p] of Object.entries(pushDays)){const {error}=await sb.rpc("vie_save",{p_day:d,p_patch:p});if(error)fail=true}
-  if((!pr||!pr.data)&&localPrefs){const {error}=await sb.from("vie_prefs").upsert({user_id:S.uid,data:S.prefs,updated_at:new Date().toISOString()});if(error)fail=true}
+  const fail=await flushQueue();
   if(pushItems.length||Object.keys(pushDays).length)toast(fail?"Certaines données de cet appareil n'ont pas encore pu être sauvegardées : nouvel essai au prochain chargement.":"Les données gardées sur cet appareil ont été sauvegardées.");
   setStatus(fail?"Sauvegarde incomplète":"Synchronisé");
 }
@@ -1922,7 +1946,15 @@ let started=false;
 async function boot(){
   if(started)return;started=true;
   const {data:{session}}=await sb.auth.getSession();S.uid=session.user.id;
-  cacheLoad();render();setStatus(navigator.onLine?"Chargement…":"Hors connexion");
+  cacheLoad();
+  /* File d'envoi d'un autre compte : on ne l'envoie jamais sur celui-ci */
+  if(OB.u&&OB.u!==S.uid){for(const k of Object.keys(queue))delete queue[k];OB.i={};OB.x=[];OB.p=0;OB.v=0;OB.u=S.uid;obSave()}
+  /* Modifications pas encore envoyées : remises par-dessus la copie locale */
+  for(const [d,p] of Object.entries(queue))S.days[d]={...(S.days[d]||{}),...p};
+  for(const [id,x] of Object.entries(OB.i))if(x&&x.kind)S.items[id]=x;
+  for(const id of OB.x)delete S.items[id];
+  render();setStatus(navigator.onLine?"Chargement…":"Hors connexion");
+  if(navigator.onLine)await flushQueue().catch(()=>{});
   try{await loadAll()}catch(e){setStatus("Hors connexion : données de cet appareil")}
   sb.channel("vie-"+S.uid).on("postgres_changes",{event:"*",schema:"public",table:"vie_days",filter:"user_id=eq."+S.uid},p=>{
     if(p.new&&p.new.day){S.days[p.new.day]={...(p.new.data||{}),...(queue[p.new.day]||{})};cacheSave();render(true)}}).subscribe();

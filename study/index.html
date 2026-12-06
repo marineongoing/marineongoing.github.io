@@ -1067,7 +1067,7 @@ body details.more .ndmenu .btn.primary{background:rgba(255,255,255,.92)!importan
   body .ndd{position:static}
   body .nd-main>.toolbar{flex-wrap:nowrap;gap:2px}
   body .nd-main>.toolbar>label.hint{font-size:0;flex:0 1 auto;min-width:0}
-  body .nd-main>.toolbar>label.hint input{font-size:14px!important;max-width:138px}
+  body .nd-main>.toolbar>label.hint input{font-size:16px!important;max-width:138px}
   body .ndd>summary.btn{padding:7px 7px}
   body .ndd>summary.btn>span{display:none}
   body .ndmenu,body .ndadd .ndmenu{left:0;right:0;width:auto;top:calc(100% + 6px)}
@@ -1249,7 +1249,7 @@ body .tests{align-items:start}
 body .ttest .tbody{padding:4px 18px 18px;border-top:1px solid var(--line)}
 body .ttest .tbody .toolbar{margin:12px 0 10px}
 body .tsec-in input{box-sizing:border-box!important;width:100%!important;flex:none!important;padding:6px 8px!important;font-size:13px!important}
-@media (max-width:700px){body .ttest .tbody{padding:4px 14px 14px}}
+@media (max-width:700px){body .ttest .tbody{padding:4px 14px 14px}body .tsec-in input{font-size:16px!important}}
 body .stfill{grid-column:1/-1;margin-top:12px}
 /* Matière : bouton rond « + » pour une nouvelle note */
 body .addnote{width:40px;height:40px;padding:0!important;border-radius:50%!important;display:grid;place-items:center}
@@ -1591,7 +1591,8 @@ function hideFail(){$("#failbar").hidden=true}
 function retryFailed(){const f={...failed};for(const k in f){delete failed[k];persist(k,f[k])}}
 const OBK="bts-ndrc-outbox";
 function obRead(){try{return JSON.parse(localStorage.getItem(OBK)||"{}")}catch(e){return {}}}
-function obWrite(o){try{localStorage.setItem(OBK,JSON.stringify(o))}catch(e){}}
+let storeWarned=false;function storeWarn(){if(storeWarned)return;storeWarned=true;try{toast("Mémoire de l'appareil pleine : la copie de secours n'a pas pu être enregistrée.")}catch(e){}}
+function obWrite(o){try{localStorage.setItem(OBK,JSON.stringify(o))}catch(e){storeWarn()}}
 function obPut(id,d){const o=obRead();o[id]=d;obWrite(o)}
 function obDel(id,rev){const o=obRead();if(o[id]&&(!rev||(o[id]._rev||0)<=rev)){delete o[id];obWrite(o)}}
 function replayOutbox(srv){const o=obRead();let n=0;for(const [id,d] of Object.entries(o)){if(dead.has(id)){obDel(id);continue}const sv=srv&&srv[id];if(sv&&(sv._rev||0)>=(d._rev||0)){obDel(id);continue}
@@ -1612,7 +1613,9 @@ async function remove(id){if(id.startsWith("n-")){dead.add(id);delete revs[id];d
 const SUPA_URL="https://hfspexqbzmomrntlaqpn.supabase.co",SUPA_KEY="sb_publishable_Yl0PsehZgUeN94zn2QloCw_0D9k4Icv";
 const sb=window.supabase?window.supabase.createClient(SUPA_URL,SUPA_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}}):null;
 const CACHE="bts-ndrc-cache";
-function cacheDocs(docs){try{localStorage.setItem(CACHE,JSON.stringify(docs))}catch(e){}}
+/* L'historique des notes (lignes v-…) reste sur Supabase : trop lourd pour la copie de secours */
+function cacheDocs(docs){try{const o={};for(const k in docs)if(!k.startsWith("v-"))o[k]=docs[k];localStorage.setItem(CACHE,JSON.stringify(o))}catch(e){storeWarn()}}
+let versOK=false;
 function cachedDocs(){try{return JSON.parse(localStorage.getItem(CACHE)||"{}")}catch(e){return {}}}
 let started=false;
 async function initStore(){
@@ -1627,7 +1630,7 @@ async function initStore(){
   };
   const emit=()=>{applyDocs(JSON.parse(JSON.stringify(docs)));render(true)};
   async function loadAll(){const all={};let from=0;for(;;){const {data,error}=await sb.from("docs").select("id,data").not("id","like","img-%").range(from,from+999);if(error)throw error;for(const r of data)all[r.id]=r.data;if(data.length<1000)break;from+=1000}
-    for(const k of Object.keys(docs))delete docs[k];Object.assign(docs,all);cacheDocs(docs);emit();setStatus("Synchronisé")}
+    for(const k of Object.keys(docs))delete docs[k];Object.assign(docs,all);versOK=true;cacheDocs(docs);emit();setStatus("Synchronisé")}
   try{await loadAll();for(const id of dead)if(docs[id])store.deleteDoc(id).catch(()=>{})}catch(e){setStatus("Hors connexion : données de cet appareil")}
   loadLifeGoals();
   replayOutbox(docs);
@@ -3080,7 +3083,7 @@ function renderEditor(){
       addImgs(fs,document.caretRangeFromPoint?document.caretRangeFromPoint(e.clientX,e.clientY):null)});
     showImgs(r)}
 }
-function pushVersion(id,html,force){if(!html||!htmlText(html).trim())return;const vs=[...(state.versions[id]||[])];const last=vs[vs.length-1];
+function pushVersion(id,html,force){if(!versOK||!html||!htmlText(html).trim())return;const vs=[...(state.versions[id]||[])];const last=vs[vs.length-1];
   if(last&&last.html===html)return;if(!force&&last&&Date.now()-last.t<20*60*1000)return;
   vs.push({t:Date.now(),html});while(vs.length>15||JSON.stringify(vs).length>180000)vs.shift();state.versions[id]=vs;persist("v-"+id,{versions:vs})}
 function saveNote(){const id=state.noteId;if(!id)return;const n=state.notes[id];if(!n)return;n.updatedAt=Date.now();dirty.add(id);persist(id,{...n});pushVersion(id,n.html||"",false)}

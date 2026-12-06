@@ -1631,14 +1631,16 @@ async function initStore(){
   };
   const emit=()=>{applyDocs(JSON.parse(JSON.stringify(docs)));render(true)};
   async function loadAll(){const all={};let from=0;for(;;){const {data,error}=await sb.from("docs").select("id,data").not("id","like","img-%").range(from,from+999);if(error)throw error;for(const r of data)all[r.id]=r.data;if(data.length<1000)break;from+=1000}
-    for(const k of Object.keys(docs))delete docs[k];Object.assign(docs,all);versOK=true;cacheDocs(docs);emit();setStatus("Synchronisé")}
+    for(const k of Object.keys(docs))delete docs[k];Object.assign(docs,all);versOK=true;cacheDocs(docs);emit();setStatus("Synchronisé");syncAt=Date.now()}
+  let syncAt=0;
   try{await loadAll();for(const id of dead)if(docs[id])store.deleteDoc(id).catch(()=>{})}catch(e){setStatus("Hors connexion : données de cet appareil")}
   loadLifeGoals();
   replayOutbox(docs);
   sb.channel("docs-"+uid).on("postgres_changes",{event:"*",schema:"public",table:"docs",filter:"user_id=eq."+uid},p=>{
     const pid=(p.new&&p.new.id)||(p.old&&p.old.id)||"";if(pid.startsWith("img-")){if(p.new&&p.new.data&&p.new.data.src){imgSrc[pid]=p.new.data.src;imgDB.put(pid,p.new.data.src);showImgs(document)}return}
     if(p.eventType==="DELETE"){if(p.old&&p.old.id)delete docs[p.old.id]}else if(p.new)docs[p.new.id]=p.new.data;cacheDocs(docs);emit()}).subscribe();
-  document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")loadAll().catch(()=>{})});
+  /* Retour sur l'app : on renvoie d'abord ce qui a échoué, puis on ne recharge tout que si la dernière synchro réussie a plus d'une minute */
+  document.addEventListener("visibilitychange",()=>{if(document.visibilityState!=="visible")return;retryFailed();if(Date.now()-syncAt>60000)loadAll().catch(()=>{})});
   window.addEventListener("online",()=>{loadAll().catch(()=>{});retryFailed()});
 }
 /* ---------- Images collées dans les notes ----------

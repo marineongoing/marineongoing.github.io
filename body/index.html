@@ -644,15 +644,18 @@ function mergeState(b,l,r){b=b||blank();const o=mergeMap(b,l,r,false);
   o.photos=mergeList(b.photos,l.photos,r.photos,x=>x.id);
   for(const k of ['habits','cardio','pauses','levels'])o[k]=mergeMap(b[k],l[k],r[k],k==='habits');
   return fix(o)}
+/* Modifié sur cet appareil depuis la dernière synchro ? On compare le contenu (pas l'heure : les horloges des appareils peuvent différer) */
+function sameState(a,b){const x={...(a||{})},y={...(b||{})};delete x.at;delete y.at;return J(x)===J(y)}
 let pushing=false,pushAgain=false,retryT=null;
 async function push(){if(!ref)return;if(pushing){pushAgain=true;return}pushing=true;clearTimeout(retryT);
   try{const {data,error}=await sb.from('cali_state').select('data,at').eq('user_id',uid).maybeSingle();if(error)throw error;
-    const base=BASE&&BASE.u===uid?BASE:null,r=data&&data.data?fix(data.data):null,rAt=r?(+data.at||r.at||0):0,dirty=(S.at||0)>(base?base.at:0);
+    const base=BASE&&BASE.u===uid?BASE:null,r=data&&data.data?fix(data.data):null,rAt=r?(+data.at||r.at||0):0,dirty=base?!sameState(S,base.data):(S.at||0)>0;
     if(r&&(!base||rAt!==base.at)){
       if(!dirty||(!base&&rAt>=(S.at||0))){S=r;S.at=rAt;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}setBase(rAt,r)}
       else{S=mergeState(base&&base.data,S,r);S.at=Math.max(Date.now(),rAt+1);try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
       render()}
-    if(r?(S.at||0)!==rAt:(S.at||0)>0){const snap=JSON.parse(JSON.stringify(S));const {error:e2}=await sb.from('cali_state').upsert({user_id:uid,data:snap,at:snap.at,updated_at:new Date().toISOString()});if(e2)throw e2;setBase(snap.at,snap)}
+    if(dirty&&r&&(S.at||0)<=rAt)S.at=rAt+1;
+    if(r?(dirty||(S.at||0)!==rAt):(S.at||0)>0){const snap=JSON.parse(JSON.stringify(S));const {error:e2}=await sb.from('cali_state').upsert({user_id:uid,data:snap,at:snap.at,updated_at:new Date().toISOString()});if(e2)throw e2;setBase(snap.at,snap)}
     else if(r&&!base)setBase(rAt,r);
     setSync('Synchronisé')}
   catch(e){setSync('Sauvegarde locale');retryT=setTimeout(push,20000)}

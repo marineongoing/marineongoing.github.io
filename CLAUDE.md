@@ -37,8 +37,9 @@ https://claude.ai/artifact/MdVHPkN3pLHnB1bJggHRQi. Il n'est plus sur la page de 
 3. **Mobile et ordinateur** : chaque changement doit fonctionner sur iPhone (largeur 390 px) et sur ordinateur. Vérifie les deux.
 4. **Teste en local avant de publier** : lance `python3 -m http.server 8000` à la racine, ouvre http://localhost:8000, vérifie la page modifiée et la console (aucune erreur).
 5. **Ne perds jamais de données** : Life garde une copie locale (localStorage `vie2-cache`) et renvoie à Supabase tout ce qui n'y est pas encore. Ne casse pas ce mécanisme (`loadAll`, `saveItem`, `patch`, liste `dead` des éléments supprimés).
-6. **Publication** : un seul commit par modification, message en français clair (ex. « Life : aura plus grande sur mobile »), puis `git push` après mon accord. GitHub Pages republie en 1 à 2 minutes.
-7. **Base de données** : toute modification de la base passe par un nouveau fichier `supabase/migrations/NNN_description.sql`, idempotent (`create table if not exists`, `create or replace function`…), jamais de `drop table` ou de suppression de données sans me le demander explicitement.
+6. **Vérification** : avant de publier, lance le sous-agent `verificateur` (`.claude/agents/verificateur.md`) sur les changements, ou au moins `python3 .claude/outils/verifier.py` (syntaxe, erreurs à l'ouverture sur iPhone et ordinateur, caches, secrets). Le sous-agent signale les bugs ; il ne corrige que si on lui dit « corrige ».
+7. **Publication** : un seul commit par modification, message en français clair (ex. « Life : aura plus grande sur mobile »), puis `git push` après mon accord. GitHub Pages republie en 1 à 2 minutes.
+8. **Base de données** : toute modification de la base passe par un nouveau fichier `supabase/migrations/NNN_description.sql`, idempotent (`create table if not exists`, `create or replace function`…), jamais de `drop table` ou de suppression de données sans me le demander explicitement.
 
 ## Sécurité (le dépôt est PUBLIC)
 

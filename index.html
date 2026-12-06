@@ -175,7 +175,7 @@ dialog.sett::backdrop{background:rgba(10,8,6,.35)}
   const KEY="mog-launcher";
   let st={};try{st=JSON.parse(localStorage.getItem(KEY)||"{}")}catch(e){}
   const get=k=>st[k]||DEF[k];
-  const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){alertBox("Image trop lourde pour être gardée sur cet appareil.")}};
+  let saveErr="";const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st));saveErr=""}catch(e){saveErr="Image trop lourde pour être gardée sur cet appareil.";alertBox(saveErr)}};
   const iconHTML=v=>{if(v&&v.startsWith("data:"))return {html:`<img src="${v}" alt="">`,contain:false,glass:false};const i=ICONS[v]||ICONS.brief;return i.img?{html:`<img src="${i.img}" alt="">`,contain:!!i.contain,glass:!!i.contain}:{html:i.svg,contain:false,glass:true}};
   function apply(){
     CATS.forEach(([c])=>{const el=document.querySelector(`.lifeflower[data-cat="${c}"]`);if(!el)return;const r=iconHTML(get(c));el.innerHTML=r.html;el.classList.toggle("workicon",r.glass&&!r.contain);el.classList.toggle("studyflower",r.contain);el.style.display=""});
@@ -200,6 +200,7 @@ dialog.sett::backdrop{background:rgba(10,8,6,.35)}
       <h3>Flou du fond <span class="hint" id="blurVal" style="display:inline">${st.blur||0} px</span></h3><input type="range" class="rng" min="0" max="30" step="1" value="${st.blur||0}" data-blur aria-label="Flou du fond">
       <p class="hint err" style="color:#FFC2B8;margin-top:8px"></p>
       <div class="foot"><button class="btn" data-reset>Réinitialiser</button><button class="btn dark" data-close>Fermer</button></div>`;
+    if(saveErr)alertBox(saveErr);
   }
   document.getElementById("gearBtn").addEventListener("click",()=>{draw();dlg.showModal()});
   dlg.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;

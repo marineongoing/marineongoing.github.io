@@ -615,11 +615,47 @@ const sb=window.supabase?window.supabase.createClient(SUPA_URL,SUPA_KEY,{auth:{p
 const BUCKET='cali-photos';
 const ui={mdel:-1,pose:'face',phdel:null,phmsg:'',view:'journal',wk:0,y:{f:'matin',i:0,left:FLOWS.matin.p[0][1],run:false},del:-1,undo:false};
 
-function today(){const t=ymd(new Date());if(!S.today||S.today.date!==t){const w=new Date().getDay();S.today={date:t,e:3,time:90,crowd:false,key:null,done:{},notes:{},saved:false,fin:''}}return S.today}
+function today(){const t=ymd(new Date());if(!S.today||S.today.date!==t){const old=S.today;const w=new Date().getDay();S.today={date:t,e:3,time:90,crowd:false,key:null,done:{},notes:{},saved:false,fin:''};if(autoLog(old))save()}return S.today}
+/* Séance d'un jour précédent commencée (exercices cochés) mais pas « terminée » : enregistrée toute seule dans le journal */
+function logOf(T,B){const notes=B.list.filter(o=>T.notes[o.id]).map(o=>o.n.split(' · ')[0]+' : '+T.notes[o.id]).join(' · ');return {date:T.date,key:B.key,e:T.e,min:B.min,done:B.list.filter(o=>T.done[o.id]).length,total:B.list.length,cardio:B.list.some(o=>o.cardio&&T.done[o.id]),notes,fin:T.fin||'',chk:B.list.filter(o=>T.done[o.id]).map(o=>o.id),nt:Object.assign({},T.notes)}}
+function autoLog(T){try{if(!T||!T.date||T.saved||!T.done||!Object.values(T.done).some(Boolean))return false;T.notes=T.notes||{};
+  const SV=ui.pd;let B;ui.pd=T;try{B=build()}finally{ui.pd=SV}
+  if(!B||!B.list.some(o=>T.done[o.id])||S.logs.some(l=>l.date===T.date&&l.key===B.key))return false;
+  S.logs.push(logOf(T,B));S.logs.sort((x,y)=>x.date.localeCompare(y.date));return true}catch(e){return false}}
 function cur(){return ui.pd||today()}
 function curD(){return ui.pd?pd(ui.pd.date):new Date()}
 function save(){S.at=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}clearTimeout(stT);stT=setTimeout(push,900)}
-async function push(){if(!ref)return;try{const {error}=await sb.from('cali_state').upsert({user_id:uid,data:S,at:S.at,updated_at:new Date().toISOString()});setSync(error?'Sauvegarde locale':'Synchronisé')}catch(e){setSync('Sauvegarde locale')}}
+/* Dernière version du carnet connue en commun avec Supabase (base de la fusion) : gardée sur l'appareil */
+const BKEY='carnet-calis-base';
+let BASE=null;try{const b=JSON.parse(localStorage.getItem(BKEY)||'null');if(b&&b.data&&typeof b.at==='number')BASE=b}catch(e){}
+function setBase(at,data){BASE={at,u:uid,data:JSON.parse(JSON.stringify(data))};try{localStorage.setItem(BKEY,JSON.stringify(BASE))}catch(e){}}
+const J=v=>JSON.stringify(v===undefined?null:v);
+/* Fusion à trois : ce qui a changé sur cet appareil depuis la base gagne sur son propre élément, le reste vient du serveur */
+function mergeMap(b,l,r,deep){b=b||{};l=l||{};r=r||{};const o={};for(const k of new Set([...Object.keys(l),...Object.keys(r),...Object.keys(b)])){
+  if(deep&&l[k]&&r[k]&&typeof l[k]==='object'&&typeof r[k]==='object'&&!Array.isArray(l[k])){o[k]=mergeMap(b[k],l[k],r[k],false);continue}
+  const v=J(l[k])!==J(b[k])?l[k]:r[k];if(v!==undefined)o[k]=v}return o}
+function mergeList(b,l,r,key){const m=a=>new Map((a||[]).filter(x=>x!=null).map(x=>[key(x),x]));const B=m(b),L=m(l),R=m(r),o=[];
+  for(const [k,x] of R){if(B.has(k)&&!L.has(k))continue;o.push(L.has(k)&&J(L.get(k))!==J(B.get(k))?L.get(k):x)}
+  for(const [k,x] of L)if(!R.has(k)&&!B.has(k))o.push(x);return o}
+function mergeState(b,l,r){b=b||blank();const o=mergeMap(b,l,r,false);
+  o.logs=mergeList(b.logs,l.logs,r.logs,J).sort((x,y)=>String(x.date).localeCompare(String(y.date)));
+  o.meas=mergeList(b.meas,l.meas,r.meas,x=>x.date).sort((x,y)=>String(x.date).localeCompare(String(y.date)));
+  o.photos=mergeList(b.photos,l.photos,r.photos,x=>x.id);
+  for(const k of ['habits','cardio','pauses','levels'])o[k]=mergeMap(b[k],l[k],r[k],k==='habits');
+  return fix(o)}
+let pushing=false,pushAgain=false,retryT=null;
+async function push(){if(!ref)return;if(pushing){pushAgain=true;return}pushing=true;clearTimeout(retryT);
+  try{const {data,error}=await sb.from('cali_state').select('data,at').eq('user_id',uid).maybeSingle();if(error)throw error;
+    const base=BASE&&BASE.u===uid?BASE:null,r=data&&data.data?fix(data.data):null,rAt=r?(+data.at||r.at||0):0,dirty=(S.at||0)>(base?base.at:0);
+    if(r&&(!base||rAt!==base.at)){
+      if(!dirty||(!base&&rAt>=(S.at||0))){S=r;S.at=rAt;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}setBase(rAt,r)}
+      else{S=mergeState(base&&base.data,S,r);S.at=Math.max(Date.now(),rAt+1);try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+      render()}
+    if(r?(S.at||0)!==rAt:(S.at||0)>0){const snap=JSON.parse(JSON.stringify(S));const {error:e2}=await sb.from('cali_state').upsert({user_id:uid,data:snap,at:snap.at,updated_at:new Date().toISOString()});if(e2)throw e2;setBase(snap.at,snap)}
+    else if(r&&!base)setBase(rAt,r);
+    setSync('Synchronisé')}
+  catch(e){setSync('Sauvegarde locale');retryT=setTimeout(push,20000)}
+  pushing=false;if(pushAgain){pushAgain=false;push()}}
 function setSync(t){sync=t}
 
 const logsOn=s=>S.logs.filter(l=>l.date===s);
@@ -903,7 +939,7 @@ document.addEventListener('click',e=>{
   if(a==='en'){T.e=n}
   else if(a==='time'){T.time=n}
   else if(a==='chk'){T.done[b.dataset.id]=b.checked}
-  else if(a==='finish'){const B=build();if(!B)return;const notes=B.list.filter(o=>T.notes[o.id]).map(o=>o.n.split(' · ')[0]+' : '+T.notes[o.id]).join(' · ');if(ui.pd)S.logs=S.logs.filter(l=>l.date!==T.date);S.logs.push({date:T.date,key:B.key,e:T.e,min:B.min,done:B.list.filter(o=>T.done[o.id]).length,total:B.list.length,cardio:B.list.some(o=>o.cardio&&T.done[o.id]),notes,fin:T.fin||'',chk:B.list.filter(o=>T.done[o.id]).map(o=>o.id),nt:Object.assign({},T.notes)});S.logs.sort((x,y)=>x.date.localeCompare(y.date));T.saved=true;T.had=false}
+  else if(a==='finish'){const B=build();if(!B)return;if(ui.pd)S.logs=S.logs.filter(l=>l.date!==T.date);S.logs.push(logOf(T,B));S.logs.sort((x,y)=>x.date.localeCompare(y.date));T.saved=true;T.had=false}
   else if(a==='undo'){const i=S.logs.map(l=>l.date).lastIndexOf(T.date);if(i>-1)S.logs.splice(i,1);T.saved=false}
   else if(a==='catch'){T.key=k}
   else if(a==='hab'){S.habits[T.date]=Object.assign({},S.habits[T.date]);S.habits[T.date][k]=!S.habits[T.date][k]}
@@ -942,12 +978,9 @@ async function setAvatar(file){if(!udb)return;try{const img=await shrink(file);c
 async function boot(session){
   if(!session){$('#login').hidden=false;return}
   $('#login').hidden=true;udb=sb;uid=session.user.id;ref=true;
-  try{const {data,error}=await sb.from('cali_state').select('data,at').eq('user_id',uid).maybeSingle();
-    if(error)throw error;
-    if(data&&data.data){const r=fix(data.data);if((r.at||0)>(S.at||0)){S=r;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}render()}else if(S.at>(r.at||0))push()}
-    else if(S.at)push();
-    setSync('Synchronisé');loadAvatar();if(ui.view==='profil')rProfil();
-  }catch(e){setSync('Sauvegarde locale')}}
+  await push();loadAvatar();if(ui.view==='profil')rProfil();
+  if(!booted){booted=true;document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')push()});window.addEventListener('online',()=>push())}}
+let booted=false;
 if(sb){
   sb.auth.getSession().then(({data})=>boot(data.session));
   sb.auth.onAuthStateChange((ev,session)=>{if(ev==='SIGNED_IN'&&!uid)boot(session);if(ev==='SIGNED_OUT'){uid=null;udb=null;ref=null;$('#login').hidden=false}});
